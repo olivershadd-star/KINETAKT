@@ -604,6 +604,108 @@ int main(int argc, char** argv) {
               "shared FX restored");
         check(trigIsCc(TrigCcFirst + 7) && !trigIsCc(TrigSendReverb) && trigParamName(TrigSendDelay) == "ENVOI DELAY", "param ranges");
     }
+    // 22. v0.9 — per-track filter: low-pass closed / high-pass high cut the 535 Hz test tone.
+    {
+        auto energy = [&](int type, int freq) {
+            Rig r;
+            std::string error;
+            check(r.engine->load(0, sample, error), "filter sample");
+            auto tr = grab(*r.engine)->sequences[0].trig.tracks[0];
+            tr.extra[0] = int16_t(type * 250);
+            tr.extra[1] = int16_t(freq);
+            r.engine->trigSetTrackConfig(0, tr);
+            r.engine->trigToggle(0, 0);
+            r.engine->setPlaying(true);
+            r.run(int(sf / Block));
+            double e = 0;
+            for (float v : r.audio) e += v;
+            return e;
+        };
+        const double open = energy(0, 1000), low = energy(0, 200), high = energy(2, 900), band = energy(3, 470);
+        check(low < open * .2, "low-pass closed: " + std::to_string(low) + " vs " + std::to_string(open));
+        check(high < open * .2, "high-pass at 10 kHz: " + std::to_string(high));
+        check(band > open * .3, "band-pass on the tone keeps it: " + std::to_string(band));
+    }
+    // 23. v0.9 — sample lock: a step plays a longer sample of the project pool.
+    {
+        const std::string longer = (dir / "long.wav").u8string();
+        wav(longer, 30000);
+        Rig r;
+        std::string error;
+        check(r.engine->load(0, sample, error), "pool track sample");
+        const int slot = r.engine->poolAdd(longer, error);
+        check(slot == 1, "pool slot 1: " + error);
+        TrigStep st;
+        st.trig = true;
+        st.locks[0] = {uint8_t(TrigSample), int16_t(std::lround(1000. * slot / PoolSize))};
+        st.lockCount = 1;
+        r.engine->trigSetStep(0, 0, st);
+        r.engine->setPlaying(true);
+        r.run(int(sf * 8 / Block));
+        double tail = 0;
+        for (size_t i = 12000; i < 28000 && i < r.audio.size(); ++i) tail += r.audio[i];
+        check(tail > 10, "locked pool sample still sounding: " + std::to_string(tail));
+        // and the pool travels with the project
+        auto tr = grab(*r.engine)->sequences[0].trig.tracks[0];
+        tr.extra[size_t(TrigFilterFreq - TrigExtraFirst)] = 640;
+        tr.arpMode = 3;
+        tr.arpOctaves = 2;
+        r.engine->trigSetTrackConfig(0, tr);
+        const auto file = (dir / "pool.kinetakt").u8string();
+        check(r.engine->save(file, error), "pool save: " + error);
+        auto f = std::make_unique<Engine>();
+        check(f->open(file, error), "pool open: " + error);
+        auto s = grab(*f);
+        check(s->poolNames[1] == longer, "pool path restored");
+        check(s->sequences[0].trig.tracks[0].extra[size_t(TrigFilterFreq - TrigExtraFirst)] == 640 &&
+                  s->sequences[0].trig.tracks[0].arpMode == 3 && s->sequences[0].trig.tracks[0].arpOctaves == 2,
+              "filter and arpeggiator restored (TRIGDATA 6)");
+        check(s->sequences[0].trig.tracks[0].steps[0].findLock(TrigSample) >= 0, "sample lock restored");
+    }
+    // 24. v0.9 — MIDI chords, arpeggiator, pitch bend.
+    {
+        auto midiTrack = [&](Rig& r, int arp, int length) {
+            TrigTrack t;
+            t.type = TrigTrackType::Midi;
+            t.defaultNote = 60;
+            t.defaultLength = uint8_t(length);
+            t.extra[size_t(TrigNote2 - TrigExtraFirst)] = int16_t(std::lround(1000. * 29 / 49)); // +4
+            t.extra[size_t(TrigNote3 - TrigExtraFirst)] = int16_t(std::lround(1000. * 32 / 49)); // +7
+            t.arpMode = uint8_t(arp);
+            t.arpSpeed = 1;
+            t.ccNumber[0] = TrigCcPitchBend;
+            t.ccValue[0] = 127;
+            r.engine->trigSetTrackConfig(0, t);
+            r.engine->trigToggle(0, 0);
+            r.engine->setPlaying(true);
+            r.run(int(sf * 4 / Block));
+        };
+        {
+            Rig r;
+            midiTrack(r, 0, 1);
+            const auto on = r.notesOn();
+            int atZero = 0;
+            for (const auto& e : on)
+                if (e.frame == on.front().frame) ++atZero;
+            check(atZero == 3, "chord of 3 notes on the same frame: " + std::to_string(atZero));
+            bool bend = false;
+            for (const auto& e : r.midi)
+                if ((e.message & 0xF0) == 0xE0 && ((e.message >> 16) & 127) == 127) bend = true;
+            check(bend, "pitch bend sent from the CC page");
+        }
+        {
+            Rig r;
+            midiTrack(r, 1, 4);
+            const auto on = r.notesOn();
+            check(on.size() >= 4, "arpeggiator plays 4 notes over 4 steps: " + std::to_string(on.size()));
+            if (on.size() >= 4) {
+                const int n0 = (on[0].message >> 8) & 127, n1 = (on[1].message >> 8) & 127, n2 = (on[2].message >> 8) & 127,
+                          n3 = (on[3].message >> 8) & 127;
+                check(n0 == 60 && n1 == 64 && n2 == 67 && n3 == 60, "arp up: 60 64 67 60");
+                check(std::abs(double(on[1].frame - on[0].frame) - sf) < 2, "arp at 1/16");
+            }
+        }
+    }
     // 21. v0.8 — DECAY shortens the sound even with SUSTAIN at 100 % (one-shot decay).
     {
         auto energy = [&](double decay) {
@@ -658,6 +760,6 @@ int main(int argc, char** argv) {
         return 1;
     }
     std::cout << "PASS: timing, length/speed, conditions, locks, micro, retrig, MIDI/clock, slides, scenes, save/open, KICK import, live "
-                 "state, sample-accurate onsets, sends, light snapshot\n";
+                 "state, sample-accurate onsets, sends, light snapshot, filter, sample locks, chords, arpeggiator\n";
     return 0;
 }

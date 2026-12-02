@@ -169,7 +169,7 @@ int main(int argc, char** argv) {
     ui.mouseUp(0, 0, 0);
     ui.mouseDown(376 + 74 * 2 + 10, 280, 0, 0);
     ui.mouseUp(0, 0, 0);
-    ui.page = 1;
+    ui.page = 2;
     shot(ui, "ui-4-midi.png");
     s = grab(*engine);
     std::cout << "track16 type=" << int(s->sequences[0].trig.tracks[15].type) << " step1=" << s->sequences[0].trig.tracks[15].steps[0].trig
@@ -177,10 +177,10 @@ int main(int argc, char** argv) {
     // FX page.
     ui.mouseDown(100, 124 + 0 * 46 + 20, 0, 0);
     ui.mouseUp(0, 0, 0);
-    ui.page = 3;
+    ui.page = 4;
     shot(ui, "ui-5-fx.png");
     // Macro: touch DECAY on track 1 (AMP page), assign it to M1, then turn M1.
-    ui.page = 2;
+    ui.page = 3;
     ui.mouseDown(376 + 151 + 40, 500, 0, 0);
     ui.mouseUp(0, 0, 0);
     host.answers = {0};
@@ -192,7 +192,7 @@ int main(int argc, char** argv) {
     std::cout << "track1 decay after M1=" << s->edits[0].decay << "\n";
     // Trigless lock on an empty step of track 1 (step 3), then a trig-condition change.
     ui.mouseDown(376 + 2 * 74 + 20, 280, 1, 0);
-    ui.page = 2;
+    ui.page = 3;
     ui.wheel(376 + 151 + 40, 500, 10, 0);
     s = grab(*engine);
     const auto& tl = s->sequences[0].trig.tracks[0].steps[2];
@@ -226,7 +226,7 @@ int main(int argc, char** argv) {
     ui.mouseUp(0, 0, 0); // SCÈNES view
     ui.mouseDown(376 + 1 * 75 + 20, 720, 0, 0);
     ui.mouseUp(0, 0, 0); // edit scene 2
-    ui.page = 2;
+    ui.page = 3;
     ui.wheel(376 + 151 + 40, 500, -30, 0); // track 13 DECAY into scene 2
     ui.mouseDown(376 + 90 + 400, 784, 0, 0);
     std::cout << "fader click: " << ui.status << "\n";
@@ -240,7 +240,7 @@ int main(int argc, char** argv) {
     ui.mouseUp(0, 0, 0);
     ui.mouseDown(100, 124 + 2 * 46 + 20, 0, 0);
     ui.mouseUp(0, 0, 0);
-    ui.page = 7;
+    ui.page = 8;
     ui.wheel(376 + 3 * 151 + 60, 520, 2, 0);
     ui.wheel(376 + 2 * 151 + 60, 520, 60, 0);
     ui.wheel(376 + 0 * 151 + 60, 520, 1, 0);
@@ -308,7 +308,7 @@ int main(int argc, char** argv) {
     // v0.7: AMP page with sends, hold a step + wheel = lock, double-click reset, sound undo, shared FX page.
     ui.mouseDown(100, 124 + 1 * 46 + 20, 0, 0);
     ui.mouseUp(0, 0, 0);
-    ui.page = 2;
+    ui.page = 3;
     ui.wheel(376 + 5 * 151 + 60, 520, 20, 0);
     s = grab(*engine);
     std::cout << "snare delay send=" << s->sequences[0].trig.tracks[1].sendDelay << "\n";
@@ -337,7 +337,7 @@ int main(int argc, char** argv) {
     ui.key('Z', true, ModControl);
     s = grab(*engine);
     std::cout << "sound undo decay " << decayBefore << " -> " << s->edits[1].decay << "\n";
-    ui.page = 8;
+    ui.page = 9;
     ui.wheel(376 + 4 * 151 + 60, 520, 1, 0);
     ui.mouseDown(376 + 1208 - 50, 410, 0, 0);
     ui.mouseUp(0, 0, 0);
@@ -375,12 +375,35 @@ int main(int argc, char** argv) {
         auto s8 = grab(*engine);
         std::cout << "v0.8 re-click step3 trig=" << s8->sequences[0].trig.tracks[0].steps[2].trig << "\n";
     }
-    ui.page = 5;
+    ui.page = 6;
     shot(ui, "ui-17-fx-empty.png");
     ui.mouseDown(376 + 1 * 96 + 40, 194, 0, 0); // page 17-32 on a 16-step track → extend menu
     ui.mouseUp(0, 0, 0);
     ui.mouseDown(560, 34, 0, 0); // swing click → menu
     ui.mouseUp(0, 0, 0);
+    // v0.9: FILTRE page on the bass, NOTES page (chord + arpeggiator) on a MIDI track, SAMPLE knob.
+    ui.key(KeyEscape, true, 0);
+    ui.mouseDown(100, 124 + 12 * 46 + 20, 0, 0);
+    ui.mouseUp(0, 0, 0);
+    ui.page = 2;
+    ui.wheel(376 + 1 * 151 + 60, 520, 10, 0); // RÉSONANCE
+    for (int b = 0; b < 60; ++b) engine->render(block);
+    ui.tick();
+    shot(ui, "ui-18-filter.png");
+    ui.mouseDown(100, 124 + 15 * 46 + 20, 0, 0);
+    ui.mouseUp(0, 0, 0);
+    ui.page = 1;
+    ui.wheel(376 + 0 * 151 + 60, 520, 29, 0); // NOTE 2 → +4
+    ui.wheel(376 + 1 * 151 + 60, 520, 32, 0); // NOTE 3 → +7
+    ui.wheel(376 + 4 * 151 + 60, 520, 1, 0);  // ARP MODE → MONTANT
+    {
+        auto s9 = grab(*engine);
+        const auto& tr = s9->sequences[0].trig.tracks[15];
+        std::cout << "v0.9 notes page: note2=" << tr.extra[size_t(lab::TrigNote2 - lab::TrigExtraFirst)]
+                  << " note3=" << tr.extra[size_t(lab::TrigNote3 - lab::TrigExtraFirst)] << " arp=" << int(tr.arpMode) << " (" << ui.status
+                  << ")\n";
+    }
+    shot(ui, "ui-19-notes.png");
     std::cout << "status: " << ui.status << "\n";
     return 0;
 }

@@ -121,7 +121,42 @@ std::string trigParamName(int param, const PadEdit* edit) {
     if (trigIsCc(param)) return "CC " + std::to_string(param - TrigCcFirst + 1);
     if (param == TrigSendReverb) return "ENVOI RÉVERBE";
     if (param == TrigSendDelay) return "ENVOI DELAY";
+    static const char* extraNames[TrigExtraCount] = {"TYPE",        "FRÉQUENCE",  "RÉSONANCE", "ENV ATTACK", "ENV DECAY", "ENV SUSTAIN",
+                                                     "ENV RELEASE", "PROFONDEUR", "SAMPLE",    "NOTE 2",     "NOTE 3",    "NOTE 4"};
+    if (trigIsExtra(param)) return extraNames[param - TrigExtraFirst];
     return "";
+}
+const char* filterTypeName(int type) {
+    static const char* names[FilterTypes] = {"PASSE-BAS 24", "PASSE-BAS 12", "PASSE-HAUT", "PASSE-BANDE", "COUPE-BANDE"};
+    return names[std::clamp(type, 0, FilterTypes - 1)];
+}
+const char* arpModeName(int mode) {
+    static const char* names[ArpModes] = {"ARRÊT", "MONTANT", "DESCENDANT", "ALLER-RETOUR", "ALÉATOIRE", "ORDRE JOUÉ"};
+    return names[std::clamp(mode, 0, ArpModes - 1)];
+}
+const char* arpSpeedName(int speed) {
+    static const char* names[ArpSpeeds] = {"1/32", "1/16", "1/8", "1/4", "1/16 triolet", "1/8 triolet"};
+    return names[std::clamp(speed, 0, ArpSpeeds - 1)];
+}
+double arpSpeedSteps(int speed) {
+    static const double steps[ArpSpeeds] = {.5, 1, 2, 4, 2. / 3., 4. / 3.};
+    return steps[std::clamp(speed, 0, ArpSpeeds - 1)];
+}
+std::string trigCcNumberName(int number) {
+    if (number == TrigCcPitchBend) return "PITCH BEND";
+    if (number == TrigCcAftertouch) return "AFTERTOUCH";
+    return "CC " + std::to_string(number);
+}
+// A CC page value as a MIDI message: control change, or pitch bend / channel aftertouch.
+uint32_t trigCcMessage(int channel, int number, int value) {
+    channel &= 15;
+    value = std::clamp(value, 0, 127);
+    if (number == TrigCcPitchBend) {
+        const int bend = value == 64 ? 8192 : std::clamp(value * 16383 / 127, 0, 16383);
+        return uint32_t(0xE0 | channel) | (uint32_t(bend & 127) << 8) | (uint32_t(bend >> 7) << 16);
+    }
+    if (number == TrigCcAftertouch) return uint32_t(0xD0 | channel) | (uint32_t(value) << 8);
+    return uint32_t(0xB0 | channel) | (uint32_t(number & 127) << 8) | (uint32_t(value) << 16);
 }
 std::string trigParamDisplay(int param, double v) {
     v = std::clamp(v, 0., 1.);
@@ -158,6 +193,41 @@ std::string trigParamDisplay(int param, double v) {
         std::snprintf(text, sizeof(text), "%.0f %%", v * 100.);
         return text;
     }
+    switch (param) {
+    case TrigFilterType: return filterTypeName(int(std::lround(v * (FilterTypes - 1))));
+    case TrigFilterFreq: {
+        const double hz = 20. * std::pow(1000., v);
+        if (hz >= 1000.)
+            std::snprintf(text, sizeof(text), "%.1f kHz", hz / 1000.);
+        else
+            std::snprintf(text, sizeof(text), "%.0f Hz", hz);
+        return text;
+    }
+    case TrigFilterReso:
+    case TrigFilterSustain: std::snprintf(text, sizeof(text), "%.0f %%", v * 100.); return text;
+    case TrigFilterAttack:
+    case TrigFilterDecay: std::snprintf(text, sizeof(text), "%.0f ms", v * v * 2000.); return text;
+    case TrigFilterRelease: std::snprintf(text, sizeof(text), "%.0f ms", v * v * 4000.); return text;
+    case TrigFilterDepth: {
+        const int depth = int(std::lround(v * 200. - 100.));
+        std::snprintf(text, sizeof(text), "%+d", depth);
+        return text;
+    }
+    case TrigSample: {
+        const int slot = int(std::lround(v * PoolSize));
+        if (slot == 0) return "PISTE";
+        std::snprintf(text, sizeof(text), "RÉSERVE %d", slot);
+        return text;
+    }
+    default: break;
+    }
+    if (trigIsChordNote(param)) {
+        bool on = false;
+        const int offset = trigChordOffset(v, on);
+        if (!on) return "—";
+        std::snprintf(text, sizeof(text), "%+d st", offset);
+        return text;
+    }
     std::snprintf(text, sizeof(text), "%.2f", v);
     return text;
 }
@@ -169,6 +239,7 @@ double trigTrackBase(const PadEdit& edit, const TrigTrack& track, int param) {
     }
     if (param == TrigSendReverb) return track.sendReverb / double(TrigLockResolution);
     if (param == TrigSendDelay) return track.sendDelay / double(TrigLockResolution);
+    if (trigIsExtra(param)) return track.extra[size_t(param - TrigExtraFirst)] / double(TrigLockResolution);
     return trigParamBase(edit, param);
 }
 const char* delayDivisionName(int division) {
@@ -391,7 +462,7 @@ void Engine::Impl::trigFire(int t, const TrigTrack& tr, const TrigStep& st, long
                 if (index < 0) continue;
                 const int value = std::clamp(int(std::lround(st.locks[index].value * 127. / TrigLockResolution)), 0, 127);
                 if (value != trigSentCc[t][c]) {
-                    pushMidi(frame, uint32_t(0xB0 | tr.midiChannel) | (uint32_t(tr.ccNumber[c] & 127) << 8) | (uint32_t(value) << 16));
+                    pushMidi(frame, trigCcMessage(tr.midiChannel, tr.ccNumber[c], value));
                     trigSentCc[t][c] = value;
                 }
             }
@@ -409,6 +480,8 @@ void Engine::Impl::trigFire(int t, const TrigTrack& tr, const TrigStep& st, long
                     players[t]->edit.gain = v * 2.;
                 else if (param >= TrigFxFirst && param < TrigCcFirst)
                     lockedFx[t][(param - TrigFxFirst) / 6][(param - TrigFxFirst) % 6] = st.locks[i].value;
+                else if (trigIsExtra(param))
+                    lockedExtra[size_t(t)][size_t(param - TrigExtraFirst)] = v;
             }
         return;
     }
@@ -465,19 +538,62 @@ void Engine::Impl::trigFire(int t, const TrigTrack& tr, const TrigStep& st, long
             const int value =
                 index >= 0 ? std::clamp(int(std::lround(st.locks[index].value * 127. / TrigLockResolution)), 0, 127) : tr.ccValue[c];
             if (value >= 0 && value != trigSentCc[t][c]) {
-                pushMidi(frame, uint32_t(0xB0 | channel) | (uint32_t(tr.ccNumber[c] & 127) << 8) | (uint32_t(value) << 16));
+                pushMidi(frame, trigCcMessage(channel, tr.ccNumber[c], value));
                 trigSentCc[t][c] = value;
             }
+        }
+        // Chord: the step's note plus NOTE 2–4 (track values or step locks), in the order played.
+        std::array<int, 4> chord{note, -1, -1, -1};
+        int chordSize = 1;
+        for (int k = 0; k < 3; ++k) {
+            const int param = TrigNote2 + k;
+            const int index = st.findLock(param);
+            const double v = index >= 0 ? st.locks[index].value / double(TrigLockResolution)
+                                        : tr.extra[size_t(param - TrigExtraFirst)] / double(TrigLockResolution);
+            bool on = false;
+            const int offset = trigChordOffset(v, on);
+            if (!on) continue;
+            const int chordNote = std::clamp(note + offset, 0, 127);
+            if (std::find(chord.begin(), chord.begin() + chordSize, chordNote) == chord.begin() + chordSize)
+                chord[size_t(chordSize++)] = chordNote;
+        }
+        auto play = [&](uint64_t on, double gate, int n) {
+            if (activeNotes[channel][n]) pushMidi(on, uint32_t(0x80 | channel) | (uint32_t(n) << 8));
+            pushMidi(on, uint32_t(0x90 | channel) | (uint32_t(n) << 8) | (uint32_t(velocity) << 16));
+            pushMidi(on + uint64_t(std::max(1., gate)), uint32_t(0x80 | channel) | (uint32_t(n) << 8));
+            activeNotes[channel][n] = true; // cleared by the note-off sweep on stop
+        };
+        if (tr.arpMode > 0) {
+            // Arpeggiator: the chord notes one after another during the step's length.
+            std::vector<int> notes(chord.begin(), chord.begin() + chordSize);
+            if (tr.arpMode != 5) std::sort(notes.begin(), notes.end());
+            std::vector<int> run;
+            for (int octave = 0; octave < std::clamp(int(tr.arpOctaves), 1, 4); ++octave)
+                for (int n : notes)
+                    if (n + 12 * octave <= 127) run.push_back(n + 12 * octave);
+            if (tr.arpMode == 2) std::reverse(run.begin(), run.end());
+            if (tr.arpMode == 3 && run.size() > 2)
+                for (int i = int(run.size()) - 2; i > 0; --i) run.push_back(run[size_t(i)]);
+            const double interval = arpSpeedSteps(tr.arpSpeed) * stepSamples;
+            const double total = std::max(1, int(st.length)) * stepSamples;
+            const double gate = interval * std::clamp(int(tr.arpGate), 5, 100) / 100.;
+            int index = 0;
+            for (double at = 0; at < total - 1 && !run.empty(); at += interval, ++index) {
+                int n = run[size_t(index) % run.size()];
+                if (tr.arpMode == 4) {
+                    randomState = randomState * 1664525u + 1013904223u;
+                    n = run[size_t((randomState >> 16) % run.size())];
+                }
+                play(frame + uint64_t(at), std::min(gate, total - at) - 32., n);
+            }
+            return;
         }
         const double sub = stepSamples / hits;
         for (int hit = 0; hit < hits; ++hit) {
             const uint64_t on = frame + uint64_t(hit * sub);
             const double gate = hits == 1 ? std::max(1., st.length * stepSamples - 64.) : sub * .75;
-            if (activeNotes[channel][note]) pushMidi(on, uint32_t(0x80 | channel) | (uint32_t(note) << 8));
-            pushMidi(on, uint32_t(0x90 | channel) | (uint32_t(note) << 8) | (uint32_t(velocity) << 16));
-            pushMidi(on + uint64_t(gate), uint32_t(0x80 | channel) | (uint32_t(note) << 8));
+            for (int c = 0; c < chordSize; ++c) play(on, gate, chord[size_t(c)]);
         }
-        activeNotes[channel][note] = true; // cleared by the note-off sweep on stop
         return;
     }
     // Audio track: base sound + this step's locks, for this trig only.
@@ -495,8 +611,15 @@ void Engine::Impl::trigFire(int t, const TrigTrack& tr, const TrigStep& st, long
             lockedSend[size_t(t)][0] = v;
         else if (param == TrigSendDelay)
             lockedSend[size_t(t)][1] = v;
+        else if (trigIsExtra(param))
+            lockedExtra[size_t(t)][size_t(param - TrigExtraFirst)] = v;
     }
     trigEdit[t] = edit;
+    {
+        // Sample lock: another sample of the project pool for this trig.
+        const int slot = std::clamp(int(std::lround(extraValue(t, TrigSample) * PoolSize)), 0, PoolSize);
+        players[t]->nextOverride = slot > 0 && samplePool[size_t(slot)] ? samplePool[size_t(slot)].get() : nullptr;
+    }
     trigEditValid[t] = true;
     // Scene values win over the step locks while the crossfader holds them.
     for (int param = 0; param < TrigFxFirst; ++param) {
@@ -609,6 +732,7 @@ void Engine::Impl::trigRender(bool anySolo) {
             auto& h = hits[size_t(t)][size_t(i)];
             if (h.frame >= blockFrame + Block) continue;
             players[size_t(t)]->nextStartDelay = uint32_t(h.frame > blockFrame ? h.frame - blockFrame : 0);
+            players[size_t(t)]->nextOverride = players[size_t(t)]->currentOverride;
             triggerPad(t, 0, h.velocity);
             h = hits[size_t(t)][size_t(n - 1)];
             --n;
@@ -735,8 +859,7 @@ void Engine::Impl::trigLive() {
                 if (std::isnan(v)) continue;
                 const int cc = std::clamp(int(std::lround(v * 127.)), 0, 127);
                 if (cc != trigSentCc[t][c]) {
-                    pushMidi(frames,
-                             uint32_t(0xB0 | (tr.midiChannel & 15)) | (uint32_t(tr.ccNumber[size_t(c)] & 127) << 8) | (uint32_t(cc) << 16));
+                    pushMidi(frames, trigCcMessage(tr.midiChannel, tr.ccNumber[size_t(c)], cc));
                     trigSentCc[t][c] = cc;
                 }
             }
@@ -770,6 +893,11 @@ void Engine::Impl::trigLive() {
             const int param = k == 0 ? TrigSendReverb : TrigSendDelay;
             const double locked = lockedSend[size_t(t)][size_t(k)];
             liveSend[size_t(t)][size_t(k)] = value(param, std::isnan(locked) ? trigTrackBase(bank, tr, param) : locked);
+        }
+        for (int e = 0; e < TrigExtraCount; ++e) {
+            const int param = TrigExtraFirst + e;
+            const double locked = lockedExtra[size_t(t)][size_t(e)];
+            liveExtra[size_t(t)][size_t(e)] = value(param, std::isnan(locked) ? tr.extra[size_t(e)] / double(TrigLockResolution) : locked);
         }
         const double pan = value(TrigPan, std::isnan(lockedPan[t]) ? (bank.pan + 1.) / 2. : (lockedPan[t] + 1.) / 2.);
         livePan[t] = std::isnan(pan) ? std::numeric_limits<double>::quiet_NaN() : pan * 2. - 1.;
@@ -865,7 +993,12 @@ void Engine::trigSetTrackConfig(int track, const TrigTrack& config) {
     tr.defaultLength = uint8_t(std::clamp(int(tr.defaultLength), 1, TrigMaxSteps));
     tr.sendReverb = int16_t(std::clamp(int(tr.sendReverb), 0, TrigLockResolution));
     tr.sendDelay = int16_t(std::clamp(int(tr.sendDelay), 0, TrigLockResolution));
-    for (auto& number : tr.ccNumber) number = uint8_t(number & 127);
+    for (auto& number : tr.ccNumber) number = uint8_t(std::min(int(number), int(TrigCcAftertouch)));
+    for (auto& value : tr.extra) value = int16_t(std::clamp(int(value), 0, TrigLockResolution));
+    tr.arpMode = uint8_t(std::min(int(tr.arpMode), ArpModes - 1));
+    tr.arpSpeed = uint8_t(std::min(int(tr.arpSpeed), ArpSpeeds - 1));
+    tr.arpOctaves = uint8_t(std::clamp(int(tr.arpOctaves), 1, 4));
+    tr.arpGate = uint8_t(std::clamp(int(tr.arpGate), 5, 100));
     for (auto& value : tr.ccValue) value = int16_t(std::clamp(int(value), -1, 127));
     if (typeChanged) {
         impl->trigSentCc[track].fill(-1);
@@ -1015,6 +1148,72 @@ void Engine::setSendFx(const SendFx& requested) {
     std::lock_guard<std::mutex> lock(impl->mutex);
     impl->state.sendFx = fx;
 }
+void Engine::Impl::applyVoiceSettings() {
+    const auto& pattern = state.sequences[state.sequence].trig;
+    for (int t = 0; t < TrigTracks; ++t) {
+        if (pattern.tracks[size_t(t)].type == TrigTrackType::Midi) continue;
+        auto& f = players[size_t(t)]->filter;
+        f.type = int(std::lround(extraValue(t, TrigFilterType) * (FilterTypes - 1)));
+        f.freq = extraValue(t, TrigFilterFreq);
+        f.reso = extraValue(t, TrigFilterReso);
+        f.attack = extraValue(t, TrigFilterAttack);
+        f.decay = extraValue(t, TrigFilterDecay);
+        f.sustain = extraValue(t, TrigFilterSustain);
+        f.release = extraValue(t, TrigFilterRelease);
+        f.depth = extraValue(t, TrigFilterDepth);
+    }
+}
+bool Engine::poolLoad(int slot, const std::string& path, std::string& error) {
+    if (slot < 1 || slot > PoolSize) return false;
+    std::unique_ptr<AudioFile<float>> file;
+    try {
+        file = decode(path);
+    } catch (const std::exception& e) {
+        error = e.what();
+        return false;
+    }
+    std::unique_ptr<AudioFile<float>> retired;
+    {
+        std::scoped_lock lock(impl->mutex, impl->audioMutex);
+        for (auto& player : impl->players)
+            if (player->currentOverride == impl->samplePool[size_t(slot)].get()) player->currentOverride = nullptr;
+        retired = std::move(impl->samplePool[size_t(slot)]);
+        impl->samplePool[size_t(slot)] = std::move(file);
+        impl->poolPaths[size_t(slot)] = path;
+        impl->state.poolNames[size_t(slot)] = path;
+    }
+    return true;
+}
+int Engine::poolAdd(const std::string& path, std::string& error) {
+    int slot = 0;
+    {
+        std::lock_guard<std::mutex> lock(impl->mutex);
+        for (int i = 1; i <= PoolSize; ++i)
+            if (impl->state.poolNames[size_t(i)] == path) return i;
+        for (int i = 1; i <= PoolSize && !slot; ++i)
+            if (impl->state.poolNames[size_t(i)].empty()) slot = i;
+    }
+    if (!slot) {
+        error = "La réserve est pleine (128 samples).";
+        return 0;
+    }
+    return poolLoad(slot, path, error) ? slot : 0;
+}
+void Engine::poolRemove(int slot) {
+    if (slot < 1 || slot > PoolSize) return;
+    std::unique_ptr<AudioFile<float>> retired;
+    std::scoped_lock lock(impl->mutex, impl->audioMutex);
+    for (auto& player : impl->players) {
+        if (player->currentOverride == impl->samplePool[size_t(slot)].get()) player->currentOverride = nullptr;
+        if (player->source() == impl->samplePool[size_t(slot)].get() && impl->samplePool[size_t(slot)]) {
+            player->stop();
+            player->setOverride(nullptr);
+        }
+    }
+    retired = std::move(impl->samplePool[size_t(slot)]);
+    impl->poolPaths[size_t(slot)].clear();
+    impl->state.poolNames[size_t(slot)].clear();
+}
 void Engine::setFill(bool active) {
     std::lock_guard<std::mutex> lock(impl->mutex);
     impl->state.fill = active;
@@ -1119,7 +1318,7 @@ void Engine::trigImportKickSteps() {
 // ---------------------------------------------------------------- persistence
 namespace {
 void writeTrigSection(std::ostream& f, const Snapshot& s) {
-    f << "TRIGDATA 5 " << Sequences << '\n';
+    f << "TRIGDATA 6 " << Sequences << '\n';
     {
         const auto& fx = s.sendFx;
         f << "FX " << fx.reverbDecay << ' ' << fx.reverbSize << ' ' << fx.reverbTone << ' ' << fx.reverbReturn << ' ' << fx.delayDivision
@@ -1128,6 +1327,14 @@ void writeTrigSection(std::ostream& f, const Snapshot& s) {
     f << "TO";
     for (int t = 0; t < TrigTracks; ++t) f << ' ' << int(s.trackOutput[size_t(t)]);
     f << '\n';
+    {
+        int used = 0;
+        for (int slot = 1; slot <= PoolSize; ++slot)
+            if (!s.poolNames[size_t(slot)].empty()) ++used;
+        f << "POOL " << used << '\n';
+        for (int slot = 1; slot <= PoolSize; ++slot)
+            if (!s.poolNames[size_t(slot)].empty()) f << "PS " << slot << ' ' << s.poolNames[size_t(slot)] << '\n';
+    }
     for (int index = 0; index < Sequences; ++index) {
         const auto& pattern = s.sequences[index].trig;
         f << "TP " << index << ' ' << pattern.masterLength << ' ' << pattern.swing << ' ' << pattern.sceneA << ' ' << pattern.sceneB
@@ -1138,7 +1345,9 @@ void writeTrigSection(std::ostream& f, const Snapshot& s) {
               << int(tr.defaultNote) << ' ' << int(tr.defaultVelocity) << ' ' << int(tr.defaultLength);
             for (int c = 0; c < TrigMidiCcs; ++c) f << ' ' << int(tr.ccNumber[c]) << ' ' << tr.ccValue[c];
             f << ' ' << int(tr.lfo.wave) << ' ' << int(tr.lfo.speed) << ' ' << int(tr.lfo.mode) << ' ' << int(tr.lfo.destination) << ' '
-              << int(tr.lfo.depth) << ' ' << tr.sendReverb << ' ' << tr.sendDelay << '\n';
+              << int(tr.lfo.depth) << ' ' << tr.sendReverb << ' ' << tr.sendDelay;
+            for (auto value : tr.extra) f << ' ' << value;
+            f << ' ' << int(tr.arpMode) << ' ' << int(tr.arpSpeed) << ' ' << int(tr.arpOctaves) << ' ' << int(tr.arpGate) << '\n';
             for (int i = 0; i < TrigMaxSteps; ++i) {
                 const auto& st = tr.steps[size_t(i)];
                 if (st.empty()) continue;
@@ -1167,10 +1376,10 @@ void writeTrigSection(std::ostream& f, const Snapshot& s) {
     f << "TRIGEND\n";
 }
 bool readTrigSection(std::istream& f, std::array<TrigPattern, Sequences>& patterns, std::array<uint8_t, TrigTracks>& outputs,
-                     SendFx& sendFx) {
+                     SendFx& sendFx, std::vector<std::pair<int, std::string>>& pool) {
     std::string tag;
     int version = 0, count = 0;
-    if (!(f >> tag >> version >> count) || tag != "TRIGDATA" || version < 1 || version > 5 || count != Sequences) return false;
+    if (!(f >> tag >> version >> count) || tag != "TRIGDATA" || version < 1 || version > 6 || count != Sequences) return false;
     sendFx = SendFx{};
     if (version >= 5) {
         int ping = 1;
@@ -1188,6 +1397,20 @@ bool readTrigSection(std::istream& f, std::array<TrigPattern, Sequences>& patter
             int v = 0;
             if (!(f >> v)) return false;
             o = uint8_t(std::clamp(v, 0, 8));
+        }
+    }
+    pool.clear();
+    if (version >= 6) {
+        int used = 0;
+        if (!(f >> tag >> used) || tag != "POOL" || used < 0 || used > PoolSize) return false;
+        for (int u = 0; u < used; ++u) {
+            int slot = 0;
+            std::string path;
+            if (!(f >> tag >> slot) || tag != "PS" || slot < 1 || slot > PoolSize) return false;
+            f.get();
+            std::getline(f, path);
+            if (!path.empty() && path.back() == '\r') path.pop_back();
+            pool.emplace_back(slot, path);
         }
     }
     for (int index = 0; index < Sequences; ++index) {
@@ -1215,7 +1438,7 @@ bool readTrigSection(std::istream& f, std::array<TrigPattern, Sequences>& patter
             for (int c = 0; c < TrigMidiCcs; ++c) {
                 int number = 0, value = -1;
                 if (!(f >> number >> value)) return false;
-                tr.ccNumber[c] = uint8_t(number & 127);
+                tr.ccNumber[c] = uint8_t(std::clamp(number, 0, int(TrigCcAftertouch)));
                 tr.ccValue[c] = int16_t(std::clamp(value, -1, 127));
             }
             if (version >= 3) {
@@ -1232,6 +1455,19 @@ bool readTrigSection(std::istream& f, std::array<TrigPattern, Sequences>& patter
                 if (!(f >> rev >> del)) return false;
                 tr.sendReverb = int16_t(std::clamp(rev, 0, TrigLockResolution));
                 tr.sendDelay = int16_t(std::clamp(del, 0, TrigLockResolution));
+            }
+            if (version >= 6) {
+                for (auto& value : tr.extra) {
+                    int v = 0;
+                    if (!(f >> v)) return false;
+                    value = int16_t(std::clamp(v, 0, TrigLockResolution));
+                }
+                int mode = 0, speed = 1, octaves = 1, gate = 50;
+                if (!(f >> mode >> speed >> octaves >> gate)) return false;
+                tr.arpMode = uint8_t(std::clamp(mode, 0, ArpModes - 1));
+                tr.arpSpeed = uint8_t(std::clamp(speed, 0, ArpSpeeds - 1));
+                tr.arpOctaves = uint8_t(std::clamp(octaves, 1, 4));
+                tr.arpGate = uint8_t(std::clamp(gate, 5, 100));
             }
             while (f >> tag && tag == "TS") {
                 int step = 0, trig = 0, stepNote = -1, stepVelocity = 100, stepLength = 1, probability = 100, condition = 0, micro = 0,

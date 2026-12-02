@@ -2,6 +2,8 @@ KINETAKT — séquenceur à la Elektron · ANKS Labs
 ============================================
 
 LE MODE D'EMPLOI ILLUSTRÉ EST DANS CE DOSSIER : MODE-EMPLOI-KINETAKT.pdf
+NOUVEAU EN 0.9 : page FILTRE, sample par pas (potard SAMPLE), accords et arpégiateur MIDI (page NOTES).
+POUR TESTER EN 10 MINUTES : TEST-0.9.txt
 
 DÉMARRER
 1. Extrais tout le dossier ZIP (clic droit > Extraire tout), pas seulement KINETAKT.exe.

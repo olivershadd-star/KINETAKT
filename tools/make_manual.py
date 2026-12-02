@@ -119,7 +119,7 @@ story += [Paragraph("1. L'écran en un coup d'œil", h1),
                       "la barre sous le nom = vu-mètre."),
                   (5, "<b>Réglages de la piste</b> : SON ou MIDI, LONGUEUR (nombre de pas), VITESSE, sample ou canal MIDI."),
                   (6, "<b>Les pas</b> (step sequencer) : ce qui est allumé joue."),
-                  (7, "<b>Les pages de potards</b> : TRIG, SRC, AMP, FX1–FX4, LFO, FX COMMUNS."),
+                  (7, "<b>Les pages de potards</b> : TRIG, SRC, FILTRE, AMP, FX1–FX4, LFO, FX COMMUNS (pistes MIDI : TRIG, NOTES, CC MIDI, LFO)."),
                   (8, "<b>Les 8 potards</b> de la page choisie."),
                   (9, "<b>MACROS</b> (8 potards raccourcis) ou <b>SCÈNES + CROSSFADER</b> : deux onglets."),
                   (10, "<b>Barre d'état</b> : messages et aide.")]),
@@ -133,7 +133,7 @@ story += steps(["Lance <b>KINETAKT.exe</b> (ou ouvre le plugin dans Ableton). Un
                 "Clique sur un pas allumé : il devient <b>choisi</b> (contour orange). Re-clique dessus : il s'éteint.",
                 "Ouvre l'onglet <b>SCÈNES + CROSSFADER</b> en bas et glisse le crossfader vers la droite : la basse se ferme, "
                 "la caisse claire part en réverbe, le clap en delay. Reviens à gauche.",
-                "Onglet <b>MACROS</b> : tourne M6 (LOWPASS de la basse) ou M5 (réverbe de la caisse claire).",
+                "Onglet <b>MACROS</b> : tourne M6 (FRÉQUENCE du filtre de la basse) ou M5 (réverbe de la caisse claire).",
                 "Pour remplacer un son : glisse un fichier WAV sur une piste, ou clique <b>SONS</b> pour parcourir tes dossiers."])
 story += [Spacer(1, 4), Paragraph("Tourner un potard", h2),
           P("Clique sur le potard et <b>glisse vers le haut ou vers la droite</b> pour monter, vers le bas ou la gauche pour descendre. "
@@ -189,9 +189,18 @@ story += [Paragraph("4. Varier un son pas par pas : les parameter locks", h1),
 # ---------------------------------------------------------------- 5
 story += [Paragraph("5. Le son d'une piste", h1),
           Paragraph("SRC : le sample", h2),
-          picture("ui-15-waveform.png", [(376, 440, 750, 196, 1), (1130, 440, 449, 196, 2)], size=132),
+          picture("ui-15-waveform.png", [(376, 440, 750, 196, 1), (1131, 440, 145, 196, 2), (1282, 440, 297, 196, 3)], size=132),
           legend([(1, "<b>PITCH</b> (hauteur en demi-tons), <b>START</b> / <b>END</b> (début et fin du sample), <b>LEVEL</b> (volume), <b>PAN</b>."),
-                  (2, "La forme d'onde : trait vert = START, trait rouge = END, traits orange = tranches d'un sample découpé (GÉNÉRER → Découper).")]),
+                  (2, "<b>SAMPLE</b> : un autre son pour certains pas (sample lock). Clic = la <b>réserve</b> du projet (jusqu'à 128 WAV) : "
+                      "« Ajouter un WAV à la réserve… ». Sélectionne des pas (clic droit) et tourne SAMPLE : seuls ces pas jouent l'autre son. "
+                      "Tu peux aussi glisser un WAV directement sur ce potard."),
+                  (3, "La forme d'onde : trait vert = START, trait rouge = END, traits orange = tranches d'un sample découpé (GÉNÉRER → Découper).")]),
+          Paragraph("FILTRE : le filtre de la piste", h2),
+          picture("ui-18-filter.png", [(376, 440, 297, 196, 1), (678, 440, 145, 196, 2), (829, 440, 145, 196, 3), (980, 440, 599, 196, 4)], size=132),
+          legend([(1, "<b>FRÉQUENCE</b> (à fond = filtre ouvert, il ne change rien) et <b>RÉSONANCE</b> (le son siffle autour de la fréquence)."),
+                  (2, "<b>TYPE</b> (clic = liste) : passe-bas 24 ou 12 (enlève les aigus), passe-haut (enlève les graves), passe-bande, coupe-bande."),
+                  (3, "<b>PROFONDEUR</b> : de combien l'enveloppe ouvre (+) ou ferme (−) le filtre à chaque note."),
+                  (4, "L'enveloppe du filtre : <b>ATTACK, DECAY, SUSTAIN, RELEASE</b>. Exemple « wah » de basse : PROFONDEUR +40, DECAY 250 ms.")]),
           Paragraph("AMP : l'enveloppe et les envois", h2),
           P("<b>ATTACK</b> = montée du son. <b>DECAY</b> = durée : « entier » joue tout le sample, une valeur en ms le raccourcit "
             "(idéal pour un charleston fermé ou une grosse caisse sèche). <b>SUSTAIN</b> sous 100 % = niveau tenu après le decay. "
@@ -257,13 +266,20 @@ story += [Paragraph("8. Patterns, morceau, sons", h1),
 
 # ---------------------------------------------------------------- 9
 story += [Paragraph("9. Les pistes MIDI : piloter un synthé", h1),
-          picture("ui-4-midi.png", [(706, 128, 150, 40, 1), (1088, 128, 96, 40, 2), (1016, 12, 300, 44, 3), (474, 392, 150, 36, 4)]),
+          picture("ui-4-midi.png", [(706, 128, 150, 40, 1), (1088, 128, 96, 40, 2), (1016, 12, 300, 44, 3), (566, 392, 150, 36, 4)], size=150),
           legend([(1, "<b>SON | MIDI</b> : une piste MIDI joue des notes au lieu d'un sample (pas en jaune)."),
                   (2, "<b>CANAL MIDI</b> (1 à 16) du synthé visé."),
                   (3, "<b>SORTIE MIDI</b> : où partent les notes. Pour Ableton en application autonome, installe "
                       "<b>loopMIDI</b> (gratuit), crée un port, choisis-le ici, puis active ce port en entrée « Piste » dans Live."),
-                  (4, "<b>CC MIDI</b> : 8 potards qui envoient des Control Change (filtre, résonance…). Molette sur le titre = numéro de CC. "
-                      "Ils se verrouillent par pas comme les potards de son.")]),
+                  (4, "<b>CC MIDI</b> : 8 potards qui envoient des Control Change (filtre, résonance…). Molette sur le titre = numéro de CC ; "
+                      "après le CC 127 viennent <b>PITCH BEND</b> et <b>AFTERTOUCH</b>. Ils se verrouillent par pas comme les potards de son.")]),
+          Paragraph("Page NOTES : accords et arpégiateur", h2),
+          picture("ui-19-notes.png", [(376, 440, 448, 196, 1), (980, 440, 599, 196, 2)], size=150),
+          legend([(1, "<b>NOTE 2, 3, 4</b> : notes ajoutées à la note du pas (clic = liste : tierce, quinte, septième, octave…). "
+                      "Un accord sur toute la piste, ou différent sur certains pas (lock)."),
+                  (2, "<b>Arpégiateur</b> : MODE (montant, descendant, aller-retour, aléatoire, ordre joué), VITESSE (1/32 à 1/4), "
+                      "OCTAVES (1 à 4), LONG. (durée de chaque note). Il égrène l'accord pendant la longueur du pas : "
+                      "règle la LONGUEUR du pas (page TRIG) à 4 ou 8 pour l'entendre.")]),
           P("<b>CLOCK OUT</b> envoie l'horloge MIDI pour synchroniser une machine ou Ableton (Sync sur le port loopMIDI). "
             "Sur la page TRIG d'une piste MIDI, <b>NOTE</b> règle la note du pas choisi."),
           PageBreak()]

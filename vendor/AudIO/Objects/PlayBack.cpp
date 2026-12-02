@@ -37,7 +37,8 @@ namespace AudIO
     void AudioPlayback::process( AudIO::Buffer<float>& buffer )
     {
         buffer.clearOutputs();
-        if(!m_playing || !m_file || maxSamples<=0) return;
+        const AudioFile<float>* src=source();
+        if(!m_playing || !src || maxSamples<=0) return;
         const int begin=std::min(maxSamples-1,int(sliceStart*maxSamples));
         const int end=std::clamp(int(std::ceil(sliceEnd*maxSamples)),begin+1,maxSamples);
         const double fade=std::min(fadeFrames,(end-begin)/pitchRatio*.5);
@@ -53,7 +54,7 @@ namespace AudIO
             if(!m_mute.load() && !m_bypass.load()){
                 for(uint32_t ch=0;ch<buffer.getNumOutputChannels();++ch){
                     auto out=buffer.getOutputBuffer(ch);if(!out)continue;
-                    const auto& data=m_file->samples[std::min<int>(ch,m_file->getNumChannels()-1)];
+                    const auto& data=src->samples[std::min<int>(ch,src->getNumChannels()-1)];
                     out[sample]=float((data[a]*(1-f)+data[b]*f)*envelope*vp.getGain(ch));
                 }
             }
@@ -63,6 +64,7 @@ namespace AudIO
 
     void AudioPlayback::reset()
     {
+        m_override = nullptr;
         m_file.reset();
         readIndex = 0;
     }

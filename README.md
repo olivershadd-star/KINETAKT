@@ -3,7 +3,7 @@
 # KINETAKT
 ### ELEKTRON-STYLE SEQUENCER · SOUND + MIDI TRACKS · FREE
 
-![Status](https://img.shields.io/badge/VERSION-0.8.0-3DDC84?style=for-the-badge&labelColor=10151E)
+![Status](https://img.shields.io/badge/VERSION-0.9.0-3DDC84?style=for-the-badge&labelColor=10151E)
 ![Windows](https://img.shields.io/badge/WINDOWS-10%20%2F%2011_X64-19B9FF?style=for-the-badge&labelColor=10151E)
 ![VST3](https://img.shields.io/badge/VST3-ABLETON_LIVE-19B9FF?style=for-the-badge&labelColor=10151E)
 ![Licence](https://img.shields.io/badge/LICENCE-AGPL--3.0--or--later-F5C343?style=for-the-badge&labelColor=10151E)
@@ -24,7 +24,7 @@
 
 ## 01 // TÉLÉCHARGER ET LANCER — DOWNLOAD & RUN
 
-1. Ouvre **[la dernière version](../../releases/latest)** et télécharge `KINETAKT-Windows-x64-0.8.0.zip` (le numéro est dans le nom : prends toujours le plus grand).
+1. Ouvre **[la dernière version](../../releases/latest)** et télécharge `KINETAKT-Windows-x64-0.9.0.zip` (le numéro est dans le nom : prends toujours le plus grand).
 2. Clic droit sur le ZIP → **Extraire tout**. Garde le dossier `demo-kit` à côté de `KINETAKT.exe`.
 3. Lance **KINETAKT.exe**. Aucune installation. Un pattern de démonstration est chargé : appuie sur **Espace**.
 4. Ouvre le **mode d'emploi** (`MODE-EMPLOI-KINETAKT.pdf`, dans le ZIP ou [ici](docs/MODE-EMPLOI-KINETAKT.pdf)) : 12 pages illustrées, tout y est expliqué pas à pas.
@@ -90,10 +90,10 @@ Le ZIP contient aussi **`VST3/KINETAKT.vst3`** : le même séquenceur, les même
 
 ![KINETAKT — forme d'onde et tranches sur la page SRC](docs/apercu-onde.png)
 
-**Pistes SON** : pages **SRC** (hauteur, début, fin, volume, pan, avec la forme d'onde), **AMP** (enveloppe ADSR et envois vers les effets partagés), **FX1–FX4** (31 effets Airwindows : filtres, saturations, compresseurs, delays, réverbes, lo-fi…), **LFO** et **FX COMMUNS**. Tout est verrouillable par pas (sauf les réglages du LFO).
+**Pistes SON** : pages **SRC** (hauteur, début, fin, volume, pan, sample par pas, avec la forme d'onde), **FILTRE** (passe-bas / haut / bande, résonance, enveloppe), **AMP** (enveloppe ADSR et envois vers les effets partagés), **FX1–FX4** (31 effets Airwindows : filtres, saturations, compresseurs, delays, réverbes, lo-fi…), **LFO** et **FX COMMUNS**. Tout est verrouillable par pas (sauf les réglages du LFO).
 Charge un son par **glisser-déposer** d'un WAV sur la piste, ou clic droit → *Charger un sample*.
 
-**Pistes MIDI** : page **TRIG** (note, vélocité, longueur) et page **CC MIDI** (8 contrôleurs, numéro réglable à la molette sur le titre) et page **LFO** (vers un des 8 CC). Les notes, les CC verrouillés et l'horloge partent vers la sortie MIDI choisie.
+**Pistes MIDI** : page **TRIG** (note, vélocité, longueur), page **NOTES** (accords jusqu'à 4 notes et arpégiateur), page **CC MIDI** (8 contrôleurs, numéro réglable à la molette sur le titre, plus pitch bend et aftertouch) et page **LFO** (vers un des 8 CC). Les notes, les CC verrouillés et l'horloge partent vers la sortie MIDI choisie.
 
 ## 03 // RELIER À ABLETON — CONNECT TO ABLETON
 
@@ -135,6 +135,7 @@ L'historique des versions est dans [CHANGELOG.md](CHANGELOG.md). Les réglages d
 - [x] Réverbe et delay partagés avec envois verrouillables, timing à l'échantillon près, ergonomie (0.7.0)
 - [x] Nouveau nom KINETAKT, première version stable (0.7.1)
 - [x] Prise en main simplifiée et mode d'emploi illustré (0.8.0)
+- [x] Filtre par piste, sample par pas, accords et arpégiateur MIDI (0.9.0)
 
 ## 07 // COMPILER — BUILD FROM SOURCE
 

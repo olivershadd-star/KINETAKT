@@ -132,8 +132,25 @@ enum TrigParam : uint8_t {
     TrigCcFirst=TrigFxFirst+InsertSlots*6,           // 33
     TrigSendReverb=TrigCcFirst+TrigMidiCcs,          // 41: send to the shared reverb
     TrigSendDelay,                                   // 42: send to the shared delay
-    TrigParamCount                                   // 43
+    // v0.9: per-track filter (Elektron FLTR page), sample lock, chord notes of MIDI tracks.
+    TrigFilterType,TrigFilterFreq,TrigFilterReso,TrigFilterAttack,TrigFilterDecay,TrigFilterSustain,TrigFilterRelease,TrigFilterDepth, // 43–50
+    TrigSample,                                      // 51: sample of the project pool (0 = the track's own)
+    TrigNote2,TrigNote3,TrigNote4,                   // 52–54: chord notes (offsets), MIDI tracks
+    TrigParamCount                                   // 55
 };
+constexpr int TrigExtraFirst=TrigFilterType, TrigExtraCount=TrigParamCount-TrigFilterType;
+inline bool trigIsExtra(int param){return param>=TrigExtraFirst&&param<TrigParamCount;}
+inline bool trigIsFilter(int param){return param>=TrigFilterType&&param<=TrigFilterDepth;}
+inline bool trigIsChordNote(int param){return param>=TrigNote2&&param<=TrigNote4;}
+constexpr int FilterTypes=5, PoolSize=128, ArpModes=6, ArpSpeeds=6;
+constexpr int TrigCcPitchBend=128, TrigCcAftertouch=129;   // special "CC numbers" of the CC MIDI page
+const char* filterTypeName(int type);
+const char* arpModeName(int mode);
+const char* arpSpeedName(int speed);
+double arpSpeedSteps(int speed);
+std::string trigCcNumberName(int number);
+// Chord note offset of a TrigNote2–4 value: 0 = off, otherwise −24…+24 semitones.
+inline int trigChordOffset(double value,bool& on){const int n=int(value*49.+.5);on=n>0;return n-25;}
 inline bool trigIsCc(int param){return param>=TrigCcFirst&&param<TrigCcFirst+TrigMidiCcs;}
 inline bool trigIsSend(int param){return param==TrigSendReverb||param==TrigSendDelay;}
 // Shared send effects (Elektron style): one reverb and one delay for all tracks.
@@ -189,6 +206,9 @@ struct TrigLfo { uint8_t wave=LfoSine, speed=5, mode=LfoFree, destination=TrigLf
 struct TrigTrack {
     TrigLfo lfo{};
     int16_t sendReverb=0,sendDelay=0;                // 0–1000
+    // Filter, sample and chord notes (0–1000, see TrigExtraFirst): open low-pass, own sample, no chord.
+    std::array<int16_t,TrigExtraCount> extra{{0,1000,0,0,400,0,200,500,0,0,0,0}};
+    uint8_t arpMode=0,arpSpeed=1,arpOctaves=1,arpGate=50; // arpeggiator of MIDI tracks (mode 0 = off)
     TrigTrackType type=TrigTrackType::Audio;
     uint8_t length=16;       // 1–64 steps
     uint8_t speed=1;         // index for trigSpeedFactor
@@ -288,6 +308,7 @@ struct Snapshot {
     std::array<uint8_t,TrigTracks> trackOutput{}; // plugin: 0 = main mix, 1–8 = separate outputs 2–9
     SendFx sendFx{};
     std::array<bool,Sequences> patternUsed{};       // patterns holding at least one step
+    std::array<std::string,PoolSize+1> poolNames{};  // sample pool, slots 1–128 (empty = free)
     bool hostSync=false;
 };
 class Engine {
@@ -425,6 +446,10 @@ public:
     void setCrossfader(double position);
     void trigSetLfo(int track,const TrigLfo& lfo);
     void setSendFx(const SendFx& settings);
+    // Sample pool of the project (sample locks): returns the slot (1–128), 0 on error.
+    int poolAdd(const std::string& path,std::string& error);
+    bool poolLoad(int slot,const std::string& path,std::string& error);
+    void poolRemove(int slot);
     // ----- plugin host -----
     // When synced, the host transport drives play/stop, tempo and position.
     void setHostSync(bool enabled);

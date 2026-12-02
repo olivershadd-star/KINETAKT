@@ -262,9 +262,14 @@ struct Engine::Impl {
     double sceneOverride(int track,int param)const{return sceneValue[size_t(track)][size_t(param)];}
     uint64_t blockFrame=0;double blockStartSteps=0,samplesPerStep=6000;
     void pushMidi(uint64_t frame,uint32_t message){if(exporting)return;std::lock_guard<std::mutex> lock(midiMutex);if(midiCount<MidiRing){midiRing[(midiHead+midiCount)%MidiRing]={frame,message};++midiCount;}}
-    void resetLocks(int pad){lockedPan[pad]=std::numeric_limits<double>::quiet_NaN();for(auto& slot:lockedFx[pad])slot.fill(-1);if(pad<TrigTracks)lockedSend[size_t(pad)].fill(std::numeric_limits<double>::quiet_NaN());}
+    void resetLocks(int pad){lockedPan[pad]=std::numeric_limits<double>::quiet_NaN();for(auto& slot:lockedFx[pad])slot.fill(-1);if(pad<TrigTracks){lockedSend[size_t(pad)].fill(std::numeric_limits<double>::quiet_NaN());lockedExtra[size_t(pad)].fill(std::numeric_limits<double>::quiet_NaN());}}
     // Sends: step locks, live values (scenes / slides / LFO) and the shared effects.
     std::array<std::array<double,2>,TrigTracks> lockedSend{},liveSend{},sendLevel{};
+    // v0.9: filter / sample / chord values of each track (NaN = not set).
+    std::array<std::array<double,TrigExtraCount>,TrigTracks> lockedExtra{},liveExtra{};
+    double extraValue(int t,int param)const{const size_t e=size_t(param-TrigExtraFirst);const double live=liveExtra[size_t(t)][e];if(!std::isnan(live))return live;const double locked=lockedExtra[size_t(t)][e];if(!std::isnan(locked))return locked;return state.sequences[state.sequence].trig.tracks[size_t(t)].extra[e]/double(TrigLockResolution);}
+    void applyVoiceSettings();
+    std::array<std::unique_ptr<AudioFile<float>>,PoolSize+1> samplePool;std::array<std::string,PoolSize+1> poolPaths;
     std::unique_ptr<AudIO::Buffer<float>> sendBuffer;std::unique_ptr<PadEffects> reverb;
     std::vector<float> delayLeft,delayRight;size_t delayWrite=0;double delayFrames=12000,delayLowL=0,delayLowR=0;
     PadEdit reverbEdit;SendFx appliedFx;bool reverbSynced=false;int reverbTail=0,delayTail=0;
@@ -282,6 +287,7 @@ struct Engine::Impl {
         for(int pad=0;pad<Pads;++pad)resetLocks(pad);for(auto& t:trigSentCc)t.fill(-1);
         livePan.fill(std::numeric_limits<double>::quiet_NaN());
         for(auto& t:liveSend)t.fill(std::numeric_limits<double>::quiet_NaN());for(auto& t:lockedSend)t.fill(std::numeric_limits<double>::quiet_NaN());
+        for(auto& t:lockedExtra)t.fill(std::numeric_limits<double>::quiet_NaN());for(auto& t:liveExtra)t.fill(std::numeric_limits<double>::quiet_NaN());
         reverbEdit.inserts[0].effect=InsertEffect::Galactic;reverbEdit.inserts[0].bypass=false;
         for(int slot=1;slot<InsertSlots;++slot)reverbEdit.inserts[size_t(slot)].effect=InsertEffect::None;
         reverb=std::make_unique<PadEffects>(reverbEdit);
@@ -664,7 +670,7 @@ void Engine::snapshotTo(Snapshot& result,bool light){
      if(light){for(int index=0;index<Sequences;++index){if(index==state.sequence)result.sequences[size_t(index)]=state.sequences[size_t(index)];else{result.sequences[size_t(index)].name=state.sequences[size_t(index)].name;result.sequences[size_t(index)].program=state.sequences[size_t(index)].program;}}}
      else result.sequences=state.sequences;result.programs=state.programs;result.song=state.song;
      result.tempo=state.tempo;result.volume=state.volume;result.playing=state.playing;result.songPlaying=state.songPlaying;result.noteRepeat=state.noteRepeat;result.arpeggiator=state.arpeggiator;result.repeatDivision=state.repeatDivision;result.step=state.step;result.playBar=state.playBar;result.viewBar=state.viewBar;result.sequence=state.sequence;result.queuedSequence=state.queuedSequence;result.group=state.group;result.queuedGroup=state.queuedGroup;result.program=state.program;result.queuedProgram=state.queuedProgram;result.selectedTrack=state.selectedTrack;result.songLength=state.songLength;result.songPosition=state.songPosition;result.songRepeat=state.songRepeat;result.mixPeak=state.mixPeak;result.peak=state.peak;result.preLimiterPeak=state.preLimiterPeak;result.limiterReductionDb=state.limiterReductionDb;result.trackPeaks=state.trackPeaks;
-     result.trigPlayStep=state.trigPlayStep;result.trigFlash=state.trigFlash;result.fill=state.fill;result.midiClockOut=state.midiClockOut;result.crossfader=state.crossfader;result.trigLfo=state.trigLfo;result.trackOutput=state.trackOutput;result.hostSync=state.hostSync;result.sendFx=state.sendFx;
+     result.trigPlayStep=state.trigPlayStep;result.trigFlash=state.trigFlash;result.fill=state.fill;result.midiClockOut=state.midiClockOut;result.crossfader=state.crossfader;result.trigLfo=state.trigLfo;result.trackOutput=state.trackOutput;result.hostSync=state.hostSync;result.sendFx=state.sendFx;result.poolNames=state.poolNames;
      for(int index=0;index<Sequences;++index){bool used=false;for(const auto& tr:state.sequences[size_t(index)].trig.tracks){for(const auto& st:tr.steps)if(!st.empty()){used=true;break;}if(used)break;}result.patternUsed[size_t(index)]=used;}
      const auto& sequence=state.sequences[state.sequence];const int first=state.viewBar*Steps;result.melody.fill(-1);for(int p=0;p<Pads;++p)for(int step=0;step<Steps;++step)result.pattern[p][step]=sequence.drum[p][first+step];for(int step=0;step<Steps;++step)result.melody[step]=sequence.melody[first+step];}
     {std::lock_guard<std::mutex> lock(impl->metadataMutex);for(int pad=0;pad<Pads;++pad){const auto& bank=impl->banks[result.program][pad];const auto& primary=bank.layers[0];result.names[pad]=primary.name;result.paths[pad]=primary.path;result.waveforms[pad]=primary.waveform;result.durations[pad]=primary.duration;for(int layer=0;layer<PadLayers;++layer){const auto& source=bank.layers[layer];result.layers[pad][layer]={source.name,source.path,source.duration,source.velocityStart,source.velocityEnd,source.reverse,source.loaded};}}}
@@ -713,7 +719,7 @@ void Engine::render(float* out){
     for(int p=0;p<Pads;++p)impl->players[p]->direct=impl->multiOut&&p<TrigTracks&&s.trackOutput[size_t(p)]>0;
     impl->trigRender(anySolo);
     if(s.playing){const int base=std::max(0,s.playBar*Steps+std::max(0,s.step));applyTrackMix(base);applyEffectAutomation(base);}
-    impl->graph->process(*impl->buffer);impl->processSends();float mixPeak=0,preLimiterPeak=0;
+    impl->applyVoiceSettings();impl->graph->process(*impl->buffer);impl->processSends();float mixPeak=0,preLimiterPeak=0;
     for(int n=0;n<Block;++n){impl->currentVolume+=(float(s.volume)-impl->currentVolume)*.004f;const float master=s.volume==0?0.f:impl->currentVolume;for(int c=0;c<2;++c){float mixed=impl->buffer->getOutputBuffer(c)[n];if(!std::isfinite(mixed))mixed=0;mixPeak=std::max(mixPeak,std::abs(mixed));const float value=mixed*master;out[n*2+c]=value;preLimiterPeak=std::max(preLimiterPeak,std::abs(value));}}
     // Stereo-linked sample peak limiter.  The previous block-wide limiter
     // reduced the complete 5.3 ms block from one isolated transient and then
@@ -888,9 +894,14 @@ bool Engine::open(const std::string& path,std::string& error){
     const auto at=text.find("\nTRIGDATA ");
     if(at==std::string::npos){trigImportKickSteps();return true;}
     auto patterns=std::make_unique<std::array<TrigPattern,Sequences>>();std::istringstream stream(text.substr(at+1));
-    std::array<uint8_t,TrigTracks> outputs{};SendFx sendFx;
-    if(!readTrigSection(stream,*patterns,outputs,sendFx)){trigImportKickSteps();error="Données KINETAKT illisibles : séquences KICK importées.";return true;}
-    std::lock_guard<std::mutex> lock(impl->mutex);for(int index=0;index<Sequences;++index)impl->state.sequences[index].trig=(*patterns)[index];impl->state.trackOutput=outputs;impl->state.sendFx=sendFx;
+    std::array<uint8_t,TrigTracks> outputs{};SendFx sendFx;std::vector<std::pair<int,std::string>> poolList;
+    if(!readTrigSection(stream,*patterns,outputs,sendFx,poolList)){trigImportKickSteps();error="Données KINETAKT illisibles : séquences KICK importées.";return true;}
+    {std::lock_guard<std::mutex> lock(impl->mutex);for(int index=0;index<Sequences;++index)impl->state.sequences[index].trig=(*patterns)[index];impl->state.trackOutput=outputs;impl->state.sendFx=sendFx;}
+    // Sample pool: decoded outside the locks; a missing file only leaves its slot empty.
+    for(int slot=1;slot<=PoolSize;++slot)poolRemove(slot);
+    int missing=0;
+    for(const auto& [slot,file]:poolList){std::string poolError;if(!poolLoad(slot,file,poolError))++missing;}
+    if(missing)error=std::to_string(missing)+" sample(s) de la réserve introuvable(s).";
     return true;
 }
 }

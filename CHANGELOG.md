@@ -1,5 +1,14 @@
 # KINETAKT — versions
 
+## 0.9.0 — le son Elektron
+- **Page FILTRE** sur chaque piste son (entre SRC et AMP) : passe-bas 24 / 12, passe-haut, passe-bande, coupe-bande ; FRÉQUENCE, RÉSONANCE, et une enveloppe dédiée (ATTACK, DECAY, SUSTAIN, RELEASE, PROFONDEUR ±). Filtre léger écrit pour KINETAKT, grand ouvert par défaut. Verrouillable par pas, dans les scènes, le LFO et les macros.
+- **Sample par pas (sample lock)** : une réserve de 128 samples par projet ; le potard SAMPLE (page SRC) choisit un autre son pour certains pas. Clic sur SAMPLE = la réserve ; un WAV glissé sur le potard y entre directement. La réserve est enregistrée avec le projet et dans le set Live.
+- **Pistes MIDI** : nouvelle page NOTES avec accords (NOTE 2–4, liste d'intervalles, verrouillables par pas) et arpégiateur (montant, descendant, aller-retour, aléatoire, ordre joué ; vitesse 1/32 à 1/4, 1 à 4 octaves, longueur des notes). **Pitch bend** et **aftertouch** disponibles sur les potards CC MIDI (après le CC 127).
+- Démo : la basse utilise la page FILTRE (macro M6 et scène B).
+- Clic sur l'onglet FX actif = changer d'effet.
+- `TEST-0.9.txt` dans le ZIP : 10 points à essayer en 10 minutes.
+- Projets v6 ; les projets précédents s'ouvrent toujours.
+
 ## 0.8.0 — prise en main
 - **Mode d'emploi** illustré en français (`MODE-EMPLOI-KINETAKT.pdf`, dans le ZIP et sur GitHub).
 - **Clic sur un pas = il est choisi** (contour orange) et la page TRIG règle directement sa probabilité, sa condition, son micro-timing, son retrig et son slide. Plus besoin du clic droit pour ça. Re-clic sur le pas choisi = le retirer.

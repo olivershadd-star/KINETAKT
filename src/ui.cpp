@@ -202,7 +202,8 @@ struct TrigUI::Impl {
                 x.defaultNote != y.defaultNote || x.defaultVelocity != y.defaultVelocity || x.defaultLength != y.defaultLength ||
                 x.ccNumber != y.ccNumber || x.ccValue != y.ccValue || x.lfo.wave != y.lfo.wave || x.lfo.speed != y.lfo.speed ||
                 x.lfo.mode != y.lfo.mode || x.lfo.destination != y.lfo.destination || x.lfo.depth != y.lfo.depth ||
-                x.sendReverb != y.sendReverb || x.sendDelay != y.sendDelay)
+                x.sendReverb != y.sendReverb || x.sendDelay != y.sendDelay || x.extra != y.extra || x.arpMode != y.arpMode ||
+                x.arpSpeed != y.arpSpeed || x.arpOctaves != y.arpOctaves || x.arpGate != y.arpGate)
                 return false;
             for (int i = 0; i < TrigMaxSteps; ++i)
                 if (!sameStep(x.steps[size_t(i)], y.steps[size_t(i)])) return false;
@@ -302,16 +303,22 @@ struct TrigUI::Impl {
         return name.empty() ? "Vide" : name;
     }
     int pages() const { return (current().length + 15) / 16; }
-    int lfoPage(int t) const { return isMidi(t) ? 2 : 3 + InsertSlots; }
+    // Audio: TRIG, SRC, FILTRE, AMP, FX1–FX4, LFO, FX COMMUNS. MIDI: TRIG, NOTES, CC MIDI, LFO, FX COMMUNS.
+    static constexpr int PageSrc = 1, PageFilter = 2, PageAmp = 3, PageFx = 4, PageNotes = 1, PageCc = 2;
+    int lfoPage(int t) const { return isMidi(t) ? 3 : PageFx + InsertSlots; }
     int sharedPage(int t) const { return lfoPage(t) + 1; }
-    bool fxPage() const { return !isMidi(ui.selectedTrack) && ui.page >= 3 && ui.page < 3 + InsertSlots; }
+    bool fxPage() const { return !isMidi(ui.selectedTrack) && ui.page >= PageFx && ui.page < PageFx + InsertSlots; }
+    int fxSlot() const { return ui.page - PageFx; }
+    static bool paramFits(bool midi, int param) {
+        return midi ? (trigIsCc(param) || trigIsChordNote(param)) : !(trigIsCc(param) || trigIsChordNote(param));
+    }
     // Keeps the LFO page when the track type changes; falls back to TRIG otherwise.
     void fixPage(bool wasLfo, bool wasShared = false) {
         if (wasLfo)
             ui.page = lfoPage(ui.selectedTrack);
         else if (wasShared)
             ui.page = sharedPage(ui.selectedTrack);
-        else if (ui.page >= int(pageNames().size()) || (isMidi(ui.selectedTrack) && ui.page > 1))
+        else if (ui.page >= int(pageNames().size()) || (isMidi(ui.selectedTrack) && ui.page > 2))
             ui.page = 0;
     }
     void selectTrack(int t) {
@@ -334,8 +341,8 @@ struct TrigUI::Impl {
         fixPage(wasLfo, wasShared);
     }
     std::vector<std::string> pageNames() const {
-        if (isMidi(ui.selectedTrack)) return {"TRIG", "CC MIDI", "LFO", "FX COMMUNS"};
-        std::vector<std::string> names = {"TRIG", "SRC", "AMP"};
+        if (isMidi(ui.selectedTrack)) return {"TRIG", "NOTES", "CC MIDI", "LFO", "FX COMMUNS"};
+        std::vector<std::string> names = {"TRIG", "SRC", "FILTRE", "AMP"};
         for (int slot = 0; slot < InsertSlots; ++slot) names.push_back("FX" + std::to_string(slot + 1));
         names.push_back("LFO");
         names.push_back("FX COMMUNS");
@@ -446,7 +453,7 @@ struct TrigUI::Impl {
             k.label = trigParamName(id, &edit);
             if (trigIsCc(id)) {
                 k.ccSlot = id - TrigCcFirst;
-                k.label = "CC " + std::to_string(tr.ccNumber[size_t(k.ccSlot)]);
+                k.label = trigCcNumberName(tr.ccNumber[size_t(k.ccSlot)]);
             }
             double value = base;
             if (editScene >= 0) {
@@ -465,6 +472,13 @@ struct TrigUI::Impl {
             }
             k.value = value;
             k.display = trigParamDisplay(id, value);
+            if (id == TrigSample) {
+                const int slot = int(std::lround(value * PoolSize));
+                if (slot > 0) {
+                    const auto& path = snap->poolNames[size_t(slot)];
+                    k.display = path.empty() ? "(vide)" : std::filesystem::u8path(path).stem().u8string().substr(0, 16);
+                }
+            }
             if (trigIsCc(id) && !k.locked && tr.ccValue[size_t(id - TrigCcFirst)] < 0) k.display = "—";
         };
         if (ui.page == 0) {
@@ -529,15 +543,42 @@ struct TrigUI::Impl {
             sf(5, "DLY · RÉINJ.", fx.delayFeedback / .95, pct(fx.delayFeedback));
             sf(6, "DLY · TIMBRE", fx.delayTone, pct(fx.delayTone));
             sf(7, "DLY · RETOUR", fx.delayReturn, pct(fx.delayReturn));
+        } else if (isMidi(t) && ui.page == PageNotes) {
+            param(0, TrigNote2);
+            param(1, TrigNote3);
+            param(2, TrigNote4);
+            auto arp = [&](int slot, int id, const std::string& label, int value, int count, const std::string& text) {
+                Knob& k = result[size_t(slot)];
+                k.kind = 6;
+                k.id = id;
+                k.label = label;
+                k.enabled = true;
+                k.value = count > 1 ? value / double(count - 1) : 0;
+                k.display = text;
+            };
+            arp(4, 0, "ARP · MODE", tr.arpMode, ArpModes, arpModeName(tr.arpMode));
+            arp(5, 1, "ARP · VITESSE", tr.arpSpeed, ArpSpeeds, arpSpeedName(tr.arpSpeed));
+            arp(6, 2, "ARP · OCTAVES", tr.arpOctaves - 1, 4, std::to_string(tr.arpOctaves));
+            arp(7, 3, "ARP · LONG.", (tr.arpGate - 5) / 5, 20, std::to_string(tr.arpGate) + " %");
         } else if (isMidi(t)) {
             for (int c = 0; c < TrigMidiCcs; ++c) param(c, TrigCcFirst + c);
-        } else if (ui.page == 1) {
+        } else if (ui.page == PageSrc) {
             param(0, TrigPitch);
             param(1, TrigStart);
             param(2, TrigEnd);
             param(3, TrigLevel);
             param(4, TrigPan);
-        } else if (ui.page == 2) {
+            param(5, TrigSample);
+        } else if (ui.page == PageFilter) {
+            param(0, TrigFilterFreq);
+            param(1, TrigFilterReso);
+            param(2, TrigFilterType);
+            param(3, TrigFilterDepth);
+            param(4, TrigFilterAttack);
+            param(5, TrigFilterDecay);
+            param(6, TrigFilterSustain);
+            param(7, TrigFilterRelease);
+        } else if (ui.page == PageAmp) {
             param(0, TrigAttack);
             param(1, TrigDecay);
             param(2, TrigSustain);
@@ -545,7 +586,7 @@ struct TrigUI::Impl {
             param(4, TrigSendReverb);
             param(5, TrigSendDelay);
         } else {
-            const int slot = ui.page - 3;
+            const int slot = fxSlot();
             const auto effect = snap->edits[t].inserts[size_t(slot)].effect;
             const int count = std::min(6, insertParameterCount(effect));
             for (int p = 0; p < count; ++p) param(p, trigFxParam(slot, p));
@@ -571,8 +612,9 @@ struct TrigUI::Impl {
             for (int c = 0; c < TrigMidiCcs; ++c) list.push_back(TrigCcFirst + c);
             return list;
         }
-        for (int param : {int(TrigAttack), int(TrigDecay), int(TrigSustain), int(TrigRelease), int(TrigLevel), int(TrigPan),
-                          int(TrigSendReverb), int(TrigSendDelay)})
+        for (int param :
+             {int(TrigFilterFreq), int(TrigFilterReso), int(TrigFilterDepth), int(TrigPitch), int(TrigStart), int(TrigAttack),
+              int(TrigDecay), int(TrigSustain), int(TrigRelease), int(TrigLevel), int(TrigPan), int(TrigSendReverb), int(TrigSendDelay)})
             list.push_back(param);
         for (int slot = 0; slot < InsertSlots; ++slot) {
             const auto effect = snap->edits[t].inserts[size_t(slot)].effect;
@@ -616,6 +658,9 @@ struct TrigUI::Impl {
     }
     static double paramResolution(int id) {
         if (id == TrigPitch) return 48;
+        if (id == TrigFilterType) return FilterTypes - 1;
+        if (id == TrigSample) return PoolSize;
+        if (trigIsChordNote(id)) return 49;
         if (trigIsCc(id)) return 127;
         return 100;
     }
@@ -676,11 +721,43 @@ struct TrigUI::Impl {
             engine.trigSetTrackConfig(t, config);
             status(std::string(id == TrigSendReverb ? "Envoi réverbe" : "Envoi delay") + " de la piste " + std::to_string(t + 1) + " : " +
                    trigParamDisplay(id, v) + " · règle l'effet sur la page FX COMMUNS.");
+        } else if (trigIsExtra(id)) {
+            TrigTrack config = track(t);
+            config.extra[size_t(id - TrigExtraFirst)] = int16_t(std::lround(v * TrigLockResolution));
+            engine.trigSetTrackConfig(t, config);
         } else
             engine.trigSetCcBase(t, id - TrigCcFirst, int(std::lround(v * 127)));
         changed();
         refresh();
     }
+    void addToPool(const std::string& path, bool assign) {
+        std::string error;
+        const int slot = engine.poolAdd(path, error);
+        refresh();
+        if (!slot) {
+            status("Réserve : " + error);
+            return;
+        }
+        if (assign) setParam(ui.selectedTrack, TrigSample, slot / double(PoolSize));
+        status("« " + std::filesystem::u8path(path).stem().u8string() + " » est dans la réserve (n° " + std::to_string(slot) +
+               "). Sélectionne des pas (clic droit) puis tourne SAMPLE pour le jouer sur ces pas seulement.");
+    }
+    void setArp(int id, int value) {
+        TrigTrack config = current();
+        switch (id) {
+        case 0: config.arpMode = uint8_t(std::clamp(value, 0, ArpModes - 1)); break;
+        case 1: config.arpSpeed = uint8_t(std::clamp(value, 0, ArpSpeeds - 1)); break;
+        case 2: config.arpOctaves = uint8_t(std::clamp(value + 1, 1, 4)); break;
+        default: config.arpGate = uint8_t(std::clamp(value * 5 + 5, 5, 100)); break;
+        }
+        engine.trigSetTrackConfig(ui.selectedTrack, config);
+        changed();
+        refresh();
+        if (id == 0 && config.arpMode > 0)
+            status("Arpégiateur : il joue les notes de l'accord (NOTE 2–4) pendant la longueur de chaque pas. Allonge les pas pour "
+                   "l'entendre.");
+    }
+    static int arpCount(int id) { return id == 0 ? ArpModes : (id == 1 ? ArpSpeeds : (id == 2 ? 4 : 20)); }
     void setField(Field f, int value) {
         int minimum = 0;
         const int maximum = fieldRange(f, minimum);
@@ -732,6 +809,11 @@ struct TrigUI::Impl {
         if (!k.enabled || !k.kind) return;
         if (k.kind == 4) return;
         if (atLimit(k, units)) return;
+        if (k.kind == 6) {
+            const int value = int(std::lround(k.value * (arpCount(k.id) - 1)));
+            setArp(k.id, value + (units > 0 ? 1 : -1));
+            return;
+        }
         if (k.kind == 5) {
             if (k.id == 4)
                 setShared(4, (snap->sendFx.delayDivision + int(units)) / double(DelayDivisions - 1));
@@ -779,6 +861,10 @@ struct TrigUI::Impl {
             setShared(k.id, v);
             return;
         }
+        if (k.kind == 6) {
+            setArp(k.id, int(std::lround(v * (arpCount(k.id) - 1))));
+            return;
+        }
         if (k.kind == 3) {
             int minimum = 0;
             const int maximum = lfoRange(k.id, minimum, int(lfoDestinations(ui.selectedTrack).size()));
@@ -802,8 +888,8 @@ struct TrigUI::Impl {
     void defaultMacros() {
         for (const auto& m : macros)
             if (m.track >= 0) return;
-        const std::pair<int, int> defaults[8] = {{0, TrigPitch},      {0, TrigDecay},          {1, TrigDecay},     {2, TrigDecay},
-                                                 {1, TrigSendReverb}, {12, trigFxParam(0, 0)}, {4, TrigSendDelay}, {12, TrigDecay}};
+        const std::pair<int, int> defaults[8] = {{0, TrigPitch},      {0, TrigDecay},       {1, TrigDecay},     {2, TrigDecay},
+                                                 {1, TrigSendReverb}, {12, TrigFilterFreq}, {4, TrigSendDelay}, {12, TrigDecay}};
         for (int i = 0; i < 8; ++i) {
             auto& m = macros[size_t(i)];
             m.track = defaults[i].first;
@@ -1642,6 +1728,62 @@ struct TrigUI::Impl {
         } else if (k.kind == 5 && k.id == 4) {
             for (int c = 0; c < DelayDivisions; ++c) items.push_back({delayDivisionName(c), c == snap->sendFx.delayDivision});
             apply = [&](int c) { setShared(4, c / double(DelayDivisions - 1)); };
+        } else if (k.kind == 6 && k.id <= 1) {
+            const int count = arpCount(k.id), value = int(std::lround(k.value * (count - 1)));
+            for (int c = 0; c < count; ++c) items.push_back({k.id == 0 ? arpModeName(c) : arpSpeedName(c), c == value});
+            const int id = k.id;
+            apply = [&, id](int c) { setArp(id, c); };
+        } else if (k.kind == 1 && k.id == TrigFilterType) {
+            const int value = int(std::lround(k.value * (FilterTypes - 1)));
+            for (int c = 0; c < FilterTypes; ++c) items.push_back({filterTypeName(c), c == value});
+            apply = [&](int c) { setParam(ui.selectedTrack, TrigFilterType, c / double(FilterTypes - 1)); };
+        } else if (k.kind == 1 && trigIsChordNote(k.id)) {
+            static const std::pair<int, const char*> intervals[] = {
+                {0, "— (pas de note)"}, {3, "+3  tierce mineure"}, {4, "+4  tierce majeure"},       {5, "+5  quarte"},
+                {7, "+7  quinte"},      {9, "+9  sixte"},          {10, "+10  septième mineure"},   {11, "+11  septième majeure"},
+                {12, "+12  octave"},    {14, "+14  neuvième"},     {-12, "−12  octave en dessous"}, {-5, "−5  quarte en dessous"}};
+            bool on = false;
+            const int current = trigChordOffset(k.value, on);
+            for (const auto& [offset, name] : intervals) items.push_back({name, offset == 0 ? !on : (on && offset == current)});
+            const int id = k.id;
+            apply = [&, id](int c) {
+                const int offset = intervals[size_t(c)].first;
+                setParam(ui.selectedTrack, id, offset == 0 && c == 0 ? 0. : (offset + 25) / 49.);
+            };
+        } else if (k.kind == 1 && k.id == TrigSample) {
+            // Sample lock: the track's own sample, or one of the project pool.
+            const int value = int(std::lround(k.value * PoolSize));
+            std::vector<int> slots{0};
+            items.push_back({"Le sample de la piste", value == 0});
+            for (int slot = 1; slot <= PoolSize; ++slot) {
+                const auto& path = snap->poolNames[size_t(slot)];
+                if (path.empty()) continue;
+                slots.push_back(slot);
+                items.push_back({std::to_string(slot) + " · " + std::filesystem::u8path(path).stem().u8string(), value == slot});
+            }
+            items.push_back({"Ajouter un WAV à la réserve…"});
+            if (int(slots.size()) > 1) items.push_back({"Retirer de la réserve…"});
+            apply = [&, slots](int c) {
+                if (c < int(slots.size())) {
+                    setParam(ui.selectedTrack, TrigSample, slots[size_t(c)] / double(PoolSize));
+                    return;
+                }
+                if (c == int(slots.size())) {
+                    const auto path = host.openPath("Ajouter un WAV à la réserve", "wav");
+                    if (!path.empty()) addToPool(path, true);
+                    return;
+                }
+                std::vector<MenuItem> remove;
+                for (size_t i = 1; i < slots.size(); ++i)
+                    remove.push_back(
+                        {std::to_string(slots[i]) + " · " + std::filesystem::u8path(snap->poolNames[size_t(slots[i])]).stem().u8string()});
+                const int r = host.popup(remove);
+                if (r >= 0) {
+                    engine.poolRemove(slots[size_t(r + 1)]);
+                    changed();
+                    refresh();
+                }
+            };
         } else
             return false;
         const int choice = host.popup(items);
@@ -2222,7 +2364,7 @@ struct TrigUI::Impl {
             tabX += w + 6;
         }
         if (fxPage()) {
-            const int slot = ui.page - 3;
+            const int slot = fxSlot();
             const auto& insert = snap->edits[sel].inserts[size_t(slot)];
             const Rect fx{tabX + 10, TabY, FxBypass.x - tabX - 20, TabH};
             button(p, fx, insert.effect == InsertEffect::None ? "Choisir un effet…" : std::string(insertEffectName(insert.effect)) + " ▾",
@@ -2236,19 +2378,31 @@ struct TrigUI::Impl {
         // Knobs
         const auto list = knobs();
         for (int i = 0; i < 8; ++i)
-            if (!(ui.page == 1 && !isMidi(sel) && i >= 5))
+            if (!(ui.page == PageSrc && !isMidi(sel) && i >= 6))
                 drawKnob(p, knobRect(i), list[size_t(i)], dragKnob == i || knobRect(i).in(mouseX, mouseY));
-        if (ui.page == 1 && !isMidi(sel)) paintWaveform(p);
-        if (fxPage() && snap->edits[sel].inserts[size_t(ui.page - 3)].effect == InsertEffect::None) {
+        if (ui.page == PageSrc && !isMidi(sel)) paintWaveform(p);
+        if (fxPage() && snap->edits[sel].inserts[size_t(fxSlot())].effect == InsertEffect::None) {
             p.round(MainX, KnobY, MainW, KnobH, 12, Panel);
             p.roundFrame(MainX, KnobY, MainW, KnobH, 12, Blue, 2);
             p.text(MainX, KnobY + KnobH / 2 - 40, MainW, 40,
-                   "FX" + std::to_string(ui.page - 2) + " est vide : clique ici pour choisir un effet", 22, Blue, Align::Center, true);
+                   "FX" + std::to_string(fxSlot() + 1) + " est vide : clique ici pour choisir un effet", 22, Blue, Align::Center, true);
             p.text(MainX, KnobY + KnobH / 2 + 8, MainW, 24,
                    "Filtres, saturations, compresseurs, delays, lo-fi… (31 effets Airwindows, 4 emplacements par piste)", 13, Muted,
                    Align::Center);
         }
-        if (ui.page == sharedPage(sel))
+        if (!isMidi(sel) && ui.page == PageFilter)
+            p.text(MainX, KnobY + KnobH + 2, MainW, 16,
+                   "Filtre de la piste : FRÉQUENCE ferme le son, RÉSONANCE le fait siffler, PROFONDEUR (+ ou −) laisse l'enveloppe "
+                   "ATTACK…RELEASE "
+                   "ouvrir ou fermer le filtre à chaque note.",
+                   11, Muted, Align::Left);
+        else if (isMidi(sel) && ui.page == PageNotes)
+            p.text(MainX, KnobY + KnobH + 2, MainW, 16,
+                   "NOTE 2–4 = notes ajoutées à chaque pas (accord, clic = liste d'intervalles, verrouillables par pas). L'ARPÉGIATEUR les "
+                   "joue une "
+                   "par une pendant la longueur du pas.",
+                   11, Muted, Align::Left);
+        else if (ui.page == sharedPage(sel))
             p.text(MainX, KnobY + KnobH + 2, MainW, 16,
                    "Les pistes envoient vers ces effets avec ENVOI RÉVERBE / ENVOI DELAY (page AMP, verrouillables par pas et modulables "
                    "par scène ou LFO). TEMPS suit le tempo.",
@@ -2320,7 +2474,7 @@ struct TrigUI::Impl {
         }
         return -1;
     }
-    static int tabWidth(const std::string& name, int index) { return index == 0 ? 92 : (name.size() > 4 ? 150 : 86); }
+    static int tabWidth(const std::string& name, int index) { return index == 0 ? 92 : (name.size() > 6 ? 150 : 86); }
     int tabsEnd() const {
         const auto names = pageNames();
         int tabX = MainX;
@@ -2592,11 +2746,13 @@ struct TrigUI::Impl {
         }
         const int tab = tabAt(x, y);
         if (tab >= 0) {
+            const bool again = tab == ui.page;
             ui.page = tab;
+            if (again && fxPage()) effectMenu(fxSlot()); // click on the active FX tab: change its effect
             return;
         }
         if (fxPage()) {
-            const int slot = ui.page - 3;
+            const int slot = fxSlot();
             if (FxBypass.in(x, y)) {
                 engine.setInsertBypass(sel, slot, !snap->edits[sel].inserts[size_t(slot)].bypass);
                 changed();
@@ -2617,9 +2773,9 @@ struct TrigUI::Impl {
             status(fx.delayPingPong ? "Delay en ping-pong (gauche / droite)." : "Delay stéréo normal.");
             return;
         }
-        if (fxPage() && snap->edits[sel].inserts[size_t(ui.page - 3)].effect == InsertEffect::None && y >= KnobY && y < KnobY + KnobH &&
+        if (fxPage() && snap->edits[sel].inserts[size_t(fxSlot())].effect == InsertEffect::None && y >= KnobY && y < KnobY + KnobH &&
             x >= MainX && x < MainX + MainW) {
-            effectMenu(ui.page - 3);
+            effectMenu(fxSlot());
             return;
         }
         for (int i = 0; i < 8; ++i) {
@@ -2875,7 +3031,10 @@ struct TrigUI::Impl {
             const auto& k = list[size_t(i)];
             if (k.ccSlot >= 0 && y < r.y + 34) {
                 TrigTrack config = current();
-                config.ccNumber[size_t(k.ccSlot)] = uint8_t(std::clamp(int(config.ccNumber[size_t(k.ccSlot)]) + delta, 0, 127));
+                config.ccNumber[size_t(k.ccSlot)] =
+                    uint8_t(std::clamp(int(config.ccNumber[size_t(k.ccSlot)]) + delta, 0, int(TrigCcAftertouch)));
+                if (config.ccNumber[size_t(k.ccSlot)] >= TrigCcPitchBend)
+                    status("Au-delà du CC 127 : PITCH BEND puis AFTERTOUCH (pression de canal).");
                 engine.trigSetTrackConfig(ui.selectedTrack, config);
                 changed();
                 refresh();
@@ -2914,8 +3073,7 @@ struct TrigUI::Impl {
         const int t = ui.selectedTrack, step = pressStep;
         gestureOpen = true;
         gesture = "lock";
-        if (lastParam < 0 || lastTrack != t || lastParam >= TrigParamCount || (isMidi(t) && !trigIsCc(lastParam)) ||
-            (!isMidi(t) && trigIsCc(lastParam))) {
+        if (lastParam < 0 || lastTrack != t || lastParam >= TrigParamCount || !paramFits(isMidi(t), lastParam)) {
             status("Touche d'abord un potard de cette piste, puis maintiens un pas et tourne la molette pour le verrouiller.");
             return;
         }
@@ -2967,7 +3125,10 @@ struct TrigUI::Impl {
             double value = 0;
             if (trigIsSend(k.id))
                 value = 0;
-            else if (k.id < TrigFxFirst) {
+            else if (trigIsExtra(k.id)) {
+                const TrigTrack defaults;
+                value = defaults.extra[size_t(k.id - TrigExtraFirst)] / double(TrigLockResolution);
+            } else if (k.id < TrigFxFirst) {
                 const PadEdit defaults;
                 value = trigParamBase(defaults, k.id);
             } else {
@@ -2977,6 +3138,10 @@ struct TrigUI::Impl {
                 value = trigParamBase(d, k.id);
             }
             setParam(t, k.id, value, false);
+        } else if (k.kind == 6) {
+            const TrigTrack d;
+            const int values[4] = {d.arpMode, d.arpSpeed, d.arpOctaves - 1, (d.arpGate - 5) / 5};
+            setArp(k.id, values[k.id]);
         } else if (k.kind == 2) {
             const TrigTrack defaults;
             int value = 0;
@@ -3014,7 +3179,7 @@ struct TrigUI::Impl {
     }
     void paintWaveform(Painter& p) {
         const int sel = ui.selectedTrack;
-        const Rect r{knobRect(5).x, KnobY, KnobW * 3 - 6, KnobH};
+        const Rect r{knobRect(6).x, KnobY, KnobW * 2 - 6, KnobH};
         p.round(r.x, r.y, r.w, r.h, 10, Panel);
         p.roundFrame(r.x, r.y, r.w, r.h, 10, Line);
         p.text(r.x + 10, r.y + 8, r.w - 20, 18, "FORME D'ONDE · START / END", 11, Muted, Align::Left, true);
@@ -3316,7 +3481,9 @@ void TrigUI::dropFile(int x, int y, const std::string& path) {
     const auto extension = std::filesystem::u8path(path).extension().u8string();
     std::string lower = extension;
     for (auto& c : lower) c = char(std::tolower(static_cast<unsigned char>(c)));
-    if (lower == ".wav") {
+    if (lower == ".wav" && impl->ui.page == 1 && !impl->isMidi(selectedTrack) && knobRect(5).in(x, y)) {
+        impl->addToPool(path, true); // dropped on the SAMPLE knob: pool + this track (or the selected steps)
+    } else if (lower == ".wav") {
         impl->selectTrack(target);
         impl->loadSampleFile(target, path);
     } else
@@ -3326,9 +3493,16 @@ void TrigUI::loadDemo() {
     auto& e = impl->engine;
     impl->loadKit();
     e.setTempo(122);
-    // Bass: low-pass filter active in FX1, opened by scene B / macro 6.
-    e.setInsertBypass(12, 0, false);
-    e.setInsertParameter(12, 0, 0, .55);
+    // Bass: its FILTRE page (low-pass, resonance, a little envelope), closed further by scene B / macro 6.
+    {
+        lab::TrigTrack bass;
+        bass.length = 12;
+        bass.extra[size_t(TrigFilterFreq - TrigExtraFirst)] = 560;
+        bass.extra[size_t(TrigFilterReso - TrigExtraFirst)] = 450;
+        bass.extra[size_t(TrigFilterDepth - TrigExtraFirst)] = 700;
+        bass.extra[size_t(TrigFilterDecay - TrigExtraFirst)] = 350;
+        e.trigSetTrackConfig(12, bass);
+    }
     auto set = [&](int t, std::initializer_list<int> steps) {
         for (int s : steps) e.trigToggle(t, s);
     };
@@ -3362,11 +3536,7 @@ void TrigUI::loadDemo() {
     clap.micro = 6;
     e.trigSetStep(4, 12, clap);
     // Bass on a 12-step track: polyrhythm against the 16-step drums, pitch locks.
-    {
-        lab::TrigTrack bass;
-        bass.length = 12;
-        e.trigSetTrackConfig(12, bass);
-    }
+
     const int notes[4] = {0, 3, 7, 10};
     for (int i = 0; i < 4; ++i) {
         e.trigToggle(12, i * 3);
@@ -3385,7 +3555,7 @@ void TrigUI::loadDemo() {
     }
     // Scenes: A = the pattern as it is, B = dub version (filtered bass, short kick, wet snare and clap).
     e.trigSetSceneAB(0, 1);
-    e.trigSetSceneValue(1, 12, trigFxParam(0, 0), .12);
+    e.trigSetSceneValue(1, 12, TrigFilterFreq, .2);
     e.trigSetSceneValue(1, 0, TrigDecay, .15);
     e.trigSetSceneValue(1, 1, TrigSendReverb, .9);
     e.trigSetSceneValue(1, 4, TrigSendDelay, .8);
