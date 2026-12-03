@@ -140,270 +140,194 @@ int main(int argc, char** argv) {
     TrigUI ui(*engine, host, base);
     ui.loadDemo();
     float block[lab::Block * 2];
+    auto render = [&](int blocks) {
+        for (int b = 0; b < blocks; ++b) engine->render(block);
+        ui.tick();
+    };
+    auto click = [&](int x, int y, int button = 0, int mods = 0) {
+        ui.mouseDown(x, y, button, mods);
+        ui.mouseUp(x, y, button);
+    };
+    auto drag = [&](int x, int y, int dx, int dy) {
+        ui.mouseDown(x, y, 0, 0);
+        ui.mouseMove(x + dx, y + dy, 0);
+        ui.mouseUp(x + dx, y + dy, 0);
+    };
+    // Panel coordinates (see the layout in ui.cpp).
+    auto key = [](int i) { return std::pair<int, int>{316 + i * 78 + (i / 4) * 6 + 36, 715}; };
+    auto knob = [](int i) { return std::pair<int, int>{1076 + (i % 4) * 127 + 60, 16 + (i / 4) * 190 + 90}; };
+    auto pageKey = [](int i) { return std::pair<int, int>{1076 + i * 85 + 39, 425}; };
+    auto pressKey = [&](int i, int button = 0, int mods = 0) { click(key(i).first, key(i).second, button, mods); };
+    auto page = [&](int i, int mods = 0) { click(pageKey(i).first, pageKey(i).second, 0, mods); };
+    auto selectTrack = [&](int t) {
+        click(60, 104); // TRK
+        pressKey(t);
+    };
+    const int TRK[2] = {60, 104}, PTN[2] = {159, 104}, MUTE[2] = {258, 104}, FUNC[2] = {60, 162}, PERF[2] = {159, 162},
+              SONS[2] = {258, 162};
+    const int REC[2] = {60, 715};
+    (void)TRK;
+    engine->setPlaying(true);
+    render(100);
     shot(ui, "ui-1-demo.png");
-    // Play a little so playheads show, then latch steps of the bass and turn a knob.
-    ui.key(KeySpace, true, 0);
-    for (int b = 0; b < 140; ++b) engine->render(block);
-    ui.tick();
-    ui.mouseDown(100, 124 + 12 * 46 + 20, 0, 0);
-    ui.mouseUp(0, 0, 0);                        // select track 13
-    ui.mouseDown(376 + 3 * 74 + 30, 280, 1, 0); // right-click step 4 → latch
-    ui.page = 1;
-    ui.mouseDown(376 + 20, 500, 0, 0);
-    ui.mouseMove(376 + 20, 460, 0);
-    ui.mouseUp(0, 0, 0); // drag PITCH knob up
-    shot(ui, "ui-2-locks.png");
+
+    // 1. TRK + key 13 = bass track; HOLD (right-click) on step 4, SRC page, drag PITCH = lock.
+    click(TRK[0], TRK[1]);
+    shot(ui, "ui-6-trk.png");
+    pressKey(12);
+    pressKey(3, 1); // hold step 4
+    page(1);        // SRC
+    drag(knob(0).first, knob(0).second, 0, -40);
     auto s = grab(*engine);
-    const auto& st = s->sequences[0].trig.tracks[12].steps[3];
-    std::cout << "bass step 4: trig=" << st.trig << " locks=" << int(st.lockCount) << " latched=" << ui.latched.size() << "\n";
-    // Trig page with a condition.
-    ui.page = 0;
-    ui.wheel(376 + 4 * 151 + 60, 520, 5, 0);
-    shot(ui, "ui-3-trigpage.png");
-    // MIDI track: track 16 → MIDI via the SON|MIDI switch.
-    ui.mouseDown(100, 124 + 15 * 46 + 20, 0, 0);
-    ui.mouseUp(0, 0, 0);
-    ui.mouseDown(376 + 330 + 110, 148, 0, 0);
-    ui.mouseUp(0, 0, 0);
-    ui.mouseDown(376 + 10, 280, 0, 0);
-    ui.mouseUp(0, 0, 0);
-    ui.mouseDown(376 + 74 * 2 + 10, 280, 0, 0);
-    ui.mouseUp(0, 0, 0);
-    ui.page = 2;
-    shot(ui, "ui-4-midi.png");
-    s = grab(*engine);
-    std::cout << "track16 type=" << int(s->sequences[0].trig.tracks[15].type) << " step1=" << s->sequences[0].trig.tracks[15].steps[0].trig
-              << "\n";
-    // FX page.
-    ui.mouseDown(100, 124 + 0 * 46 + 20, 0, 0);
-    ui.mouseUp(0, 0, 0);
-    ui.page = 4;
-    shot(ui, "ui-5-fx.png");
-    // Macro: touch DECAY on track 1 (AMP page), assign it to M1, then turn M1.
-    ui.page = 3;
-    ui.mouseDown(376 + 151 + 40, 500, 0, 0);
-    ui.mouseUp(0, 0, 0);
-    host.answers = {0};
-    ui.mouseDown(376 + 40, 760, 1, 0);
-    ui.mouseDown(376 + 40, 760, 0, 0);
-    ui.mouseMove(376 + 40, 700, 0);
-    ui.mouseUp(0, 0, 0);
-    s = grab(*engine);
-    std::cout << "track1 decay after M1=" << s->edits[0].decay << "\n";
-    // Trigless lock on an empty step of track 1 (step 3), then a trig-condition change.
-    ui.mouseDown(376 + 2 * 74 + 20, 280, 1, 0);
-    ui.page = 3;
-    ui.wheel(376 + 151 + 40, 500, 10, 0);
-    s = grab(*engine);
-    const auto& tl = s->sequences[0].trig.tracks[0].steps[2];
-    std::cout << "step3 trig=" << tl.trig << " locks=" << int(tl.lockCount) << "\n";
-    shot(ui, "ui-6-macro-trigless.png");
-    // v0.2: slide on a latched step, copy/paste, undo, scenes + crossfader.
+    {
+        const auto& st = s->sequences[0].trig.tracks[12].steps[3];
+        std::cout << "selected=" << ui.selectedTrack << " hold step4 trig=" << st.trig << " locks=" << int(st.lockCount) << " ("
+                  << ui.status << ")\n";
+    }
+    shot(ui, "ui-2-locks.png");
     ui.key(KeyEscape, true, 0);
-    ui.mouseDown(100, 124 + 12 * 46 + 20, 0, 0);
-    ui.mouseUp(0, 0, 0);
-    ui.page = 0;
-    ui.mouseDown(376 + 20, 280, 1, 0);
-    ui.wheel(376 + 7 * 151 + 60, 520, 1, 0); // latch step 1, SLIDE = OUI
+
+    // 2. FLTR page of the bass, resonance up.
+    page(2);
+    ui.wheel(knob(1).first, knob(1).second, 10, 0);
+    render(60);
+    shot(ui, "ui-10-filter.png");
+    // AMP page: envelope + sends
+    page(3);
+    ui.wheel(knob(1).first, knob(1).second, 20, 0);
     s = grab(*engine);
-    std::cout << "slide step1=" << s->sequences[0].trig.tracks[12].steps[0].slide << "\n";
-    ui.key('C', true, ModControl);
-    ui.key(KeyEscape, true, 0);
-    ui.mouseDown(376 + 74 * 1 + 20, 280, 1, 0);
-    ui.key('V', true, ModControl); // paste on step 2
+    std::cout << "bass decay=" << s->edits[12].decay << "\n";
+    shot(ui, "ui-12-amp.png");
+
+    // 3. Track 1: click key 3 (empty) = trig + chosen, TRIG page: probability down; condition menu.
+    selectTrack(0);
+    page(0);
+    pressKey(2);
+    drag(knob(3).first, knob(3).second, -20, 20);
+    host.answers = {3};
+    click(knob(4).first, knob(4).second); // CONDITION → list
     s = grab(*engine);
-    std::cout << "pasted step2 trig=" << s->sequences[0].trig.tracks[12].steps[1].trig
-              << " slide=" << s->sequences[0].trig.tracks[12].steps[1].slide << "\n";
-    ui.key('Z', true, ModControl);
+    {
+        const auto& st = s->sequences[0].trig.tracks[0].steps[2];
+        std::cout << "step3 trig=" << st.trig << " prob=" << int(st.probability) << " cond=" << int(st.condition) << "\n";
+    }
+    ui.key(KeyRight, true, 0); // micro-timing of the chosen step
+    ui.key(KeyUp, true, 0);    // retrig
     s = grab(*engine);
-    std::cout << "after undo step2 trig=" << s->sequences[0].trig.tracks[12].steps[1].trig << "\n";
-    ui.key('Y', true, ModControl);
+    std::cout << "step3 micro=" << int(s->sequences[0].trig.tracks[0].steps[2].micro)
+              << " retrig=" << int(s->sequences[0].trig.tracks[0].steps[2].retrig) << "\n";
+    shot(ui, "ui-3-trig.png");
+    pressKey(2); // re-click = removed
     s = grab(*engine);
-    std::cout << "after redo step2 trig=" << s->sequences[0].trig.tracks[12].steps[1].trig << "\n";
-    shot(ui, "ui-7-slide.png");
-    ui.key(KeyEscape, true, 0);
-    ui.mouseDown(376 + 176 + 40, 670, 0, 0);
-    ui.mouseUp(0, 0, 0); // SCÈNES view
-    ui.mouseDown(376 + 1 * 75 + 20, 720, 0, 0);
-    ui.mouseUp(0, 0, 0); // edit scene 2
-    ui.page = 3;
-    ui.wheel(376 + 151 + 40, 500, -30, 0); // track 13 DECAY into scene 2
-    ui.mouseDown(376 + 90 + 400, 784, 0, 0);
-    std::cout << "fader click: " << ui.status << "\n";
-    ui.mouseUp(0, 0, 0); // crossfader
-    s = grab(*engine);
-    std::cout << "scene2 values=" << int(s->sequences[0].trig.scenes[1].count) << " fader=" << s->crossfader << "\n";
-    shot(ui, "ui-8-scenes.png");
-    // v0.3: LFO page on track 3 → DECAY, depth 60, then play.
-    ui.key(KeyEscape, true, 0);
-    ui.mouseDown(376 + 20, 670, 0, 0);
-    ui.mouseUp(0, 0, 0);
-    ui.mouseDown(100, 124 + 2 * 46 + 20, 0, 0);
-    ui.mouseUp(0, 0, 0);
-    ui.page = 8;
-    ui.wheel(376 + 3 * 151 + 60, 520, 2, 0);
-    ui.wheel(376 + 2 * 151 + 60, 520, 60, 0);
-    ui.wheel(376 + 0 * 151 + 60, 520, 1, 0);
-    ui.wheel(376 + 1 * 151 + 60, 520, -2, 0);
-    for (int b = 0; b < 200; ++b) engine->render(block);
-    ui.tick();
-    s = grab(*engine);
-    const auto& lf = s->sequences[0].trig.tracks[2].lfo;
-    std::cout << "lfo dest=" << int(lf.destination) << " depth=" << int(lf.depth) << " wave=" << int(lf.wave) << " out=" << s->trigLfo[2]
-              << "\n";
-    shot(ui, "ui-9-lfo.png");
-    // v0.4: generator (euclidean 5, then accidents) on track 6, stems export.
-    ui.mouseDown(100, 124 + 5 * 46 + 20, 0, 0);
-    ui.mouseUp(0, 0, 0);
-    ui.page = 0;
+    std::cout << "re-click step3 trig=" << s->sequences[0].trig.tracks[0].steps[2].trig << "\n";
+
+    // 4. FX page: empty slot 3 → choose an effect from the screen; FX key cycles.
+    page(4);
+    page(4);
+    page(4);
+    shot(ui, "ui-5-fx-empty.png");
     host.answers = {2};
-    ui.mouseDown(376 + 756 + 40, 195, 0, 0);
-    ui.mouseUp(0, 0, 0);
-    std::cout << "gen: " << ui.status << "\n";
-    host.answers = {13};
-    ui.mouseDown(376 + 756 + 40, 195, 0, 0);
-    ui.mouseUp(0, 0, 0);
-    std::cout << "gen: " << ui.status << "\n";
+    click(700, 200); // the big "empty slot" area
     s = grab(*engine);
-    int hits = 0;
-    for (const auto& st : s->sequences[0].trig.tracks[5].steps) hits += st.trig;
-    std::cout << "track6 trigs=" << hits << "\n";
-    shot(ui, "ui-10-generate.png");
-    std::filesystem::create_directories("/tmp/stems");
-    host.saveAnswer = "/tmp/stems/demo.wav";
-    host.answers = {11, 2};
-    ui.mouseDown(1388, 34, 0, 0);
-    ui.mouseUp(0, 0, 0);
-    std::cout << "stems: " << ui.status << "\n";
-    // v0.5: sound browser, resample on track 9, chop it in 16 slices.
-    ui.mouseDown(100, 124 + 8 * 46 + 20, 0, 0);
-    ui.mouseUp(0, 0, 0);
-    ui.mouseDown(1400, 90, 0, 0);
-    ui.mouseUp(0, 0, 0);
-    std::cout << "browser: " << ui.status << "\n";
-    ui.mouseDown(600, 226 + 4 * 30 + 10, 0, 0);
-    ui.mouseUp(0, 0, 0);
-    ui.tick();
-    ui.mouseDown(600, 226 + 4 * 30 + 10, 0, 0);
-    ui.mouseUp(0, 0, 0);
+    std::cout << "fx3 effect=" << int(s->edits[0].inserts[2].effect) << "\n";
+    shot(ui, "ui-5-fx.png");
+
+    // 5. MOD page: destination list.
+    page(5);
+    host.answers = {6};
+    click(knob(3).first, knob(3).second);
+    ui.wheel(knob(2).first, knob(2).second, 40, 0);
+    render(40);
     s = grab(*engine);
-    std::cout << "track9 sample=" << s->names[8] << "\n";
+    std::cout << "lfo dest=" << int(s->sequences[0].trig.tracks[0].lfo.destination)
+              << " depth=" << int(s->sequences[0].trig.tracks[0].lfo.depth) << "\n";
+    shot(ui, "ui-9-lfo.png");
+
+    // 6. FUNC + FLTR = shared effects.
+    click(FUNC[0], FUNC[1]);
+    page(2);
+    shot(ui, "ui-13-shared.png");
+    page(0);
+
+    // 7. PERF: scene 2 edit, crossfader.
+    click(PERF[0], PERF[1]);
+    drag(400 + 100, 276, 250, 0);
+    s = grab(*engine);
+    std::cout << "crossfader=" << s->crossfader << "\n";
+    render(20);
+    shot(ui, "ui-8-perf.png");
+    ui.wheel(knob(5).first, knob(5).second, -10, 0); // macro 6
+    click(PERF[0], PERF[1]);
+
+    // 8. MUTE mode: mute the hat.
+    click(MUTE[0], MUTE[1]);
+    pressKey(2);
+    s = grab(*engine);
+    std::cout << "hat muted=" << s->sequences[0].tracks[2].mute << "\n";
+    render(20);
+    shot(ui, "ui-7-mute.png");
+    pressKey(2);
+    click(MUTE[0], MUTE[1]);
+
+    // 9. PTN + key 2 = pattern B queued.
+    click(PTN[0], PTN[1]);
+    pressKey(1);
+    s = grab(*engine);
+    std::cout << "queued pattern=" << s->queuedSequence << "\n";
+    engine->selectSequence(0);
+
+    // 10. PADS (REC off): key 1 plays the kick.
+    click(REC[0], REC[1]);
+    pressKey(0);
+    render(10);
+    shot(ui, "ui-16-pads.png");
+    click(REC[0], REC[1]);
+
+    // 11. MIDI track 16: NOTES page (SRC key), chord + arpeggiator, CC page.
+    selectTrack(15);
+    click(1076 + 2 * 127 + 90, 504); // MIDI half of SON | MIDI
+    page(1);
+    ui.wheel(knob(0).first, knob(0).second, 29, 0);
+    ui.wheel(knob(1).first, knob(1).second, 32, 0);
+    ui.wheel(knob(4).first, knob(4).second, 1, 0);
+    s = grab(*engine);
+    {
+        const auto& tr = s->sequences[0].trig.tracks[15];
+        std::cout << "midi type=" << int(tr.type) << " note2=" << tr.extra[size_t(lab::TrigNote2 - lab::TrigExtraFirst)]
+                  << " arp=" << int(tr.arpMode) << "\n";
+    }
+    shot(ui, "ui-4-midi.png");
+    page(3);
+    shot(ui, "ui-14-cc.png");
+
+    // 12. Browser, resample, chop on track 9.
+    selectTrack(8);
+    click(SONS[0], SONS[1]);
     shot(ui, "ui-11-browser.png");
     host.answers = {0};
-    ui.mouseDown(376 + 14 + 100, 828, 0, 0);
-    ui.mouseUp(0, 0, 0);
+    click(316 + 14 + 150, 860 - 32); // RÉÉCHANTILLONNER
     std::cout << "resample: " << ui.status << "\n";
     host.answers = {1};
-    ui.mouseDown(376 + 330 + 100, 828, 0, 0);
-    ui.mouseUp(0, 0, 0);
+    click(316 + 330 + 150, 860 - 32); // DÉCOUPER
     std::cout << "chop: " << ui.status << "\n";
-    s = grab(*engine);
-    {
-        const auto& st = s->sequences[0].trig.tracks[8].steps[5];
-        std::cout << "slice6 trig=" << st.trig << " locks=" << int(st.lockCount) << "\n";
-    }
     ui.key(KeyEscape, true, 0);
-    ui.page = 1;
-    shot(ui, "ui-12-chop.png");
-    // v0.7: AMP page with sends, hold a step + wheel = lock, double-click reset, sound undo, shared FX page.
-    ui.mouseDown(100, 124 + 1 * 46 + 20, 0, 0);
-    ui.mouseUp(0, 0, 0);
-    ui.page = 3;
-    ui.wheel(376 + 5 * 151 + 60, 520, 20, 0);
-    s = grab(*engine);
-    std::cout << "snare delay send=" << s->sequences[0].trig.tracks[1].sendDelay << "\n";
-    ui.mouseDown(376 + 4 * 151 + 60, 520, 0, 0);
-    ui.mouseUp(0, 0, 0); // touch ENVOI RÉVERBE
-    ui.mouseDown(376 + 4 * 74 + 20, 280, 0, 0);
-    ui.wheel(376 + 4 * 74 + 20, 280, 25, 0);
-    ui.mouseUp(0, 0, 0); // hold step 5 (a trig) + wheel
-    s = grab(*engine);
-    {
-        const auto& st = s->sequences[0].trig.tracks[1].steps[4];
-        std::cout << "held step5 trig=" << st.trig << " locks=" << int(st.lockCount) << " (" << ui.status << ")\n";
-    }
-    ui.mouseDown(376 + 5 * 151 + 60, 520, 0, 0);
-    ui.mouseUp(0, 0, 0);
-    ui.mouseDown(376 + 5 * 151 + 60, 520, 0, 0);
-    ui.mouseUp(0, 0, 0); // double-click ENVOI DELAY
-    s = grab(*engine);
-    std::cout << "after double-click delay send=" << s->sequences[0].trig.tracks[1].sendDelay << "\n";
-    shot(ui, "ui-13-sends.png");
-    ui.wheel(376 + 1 * 151 + 60, 520, 15, 0);
-    s = grab(*engine);
-    const double decayBefore = s->edits[1].decay;
-    ui.key(KeyEscape, true, 0);
-    for (int i = 0; i < 30; ++i) ui.tick();
+    page(1);
+    shot(ui, "ui-15-src.png");
+
+    // 13. Undo / redo, generator.
     ui.key('Z', true, ModControl);
+    std::cout << "undo: " << ui.status << "\n";
+    host.answers = {2};
+    click(159, 278); // GÉNÉRER
+    std::cout << "gen: " << ui.status << "\n";
+
+    // 14. Keyboard: TRK held with T + key 2, then 1–8 / Q–I place trigs.
+    ui.key('T', true, 0);
+    ui.key('2', true, 0);
+    ui.key('T', false, 0);
+    ui.key('Q', true, 0);
     s = grab(*engine);
-    std::cout << "sound undo decay " << decayBefore << " -> " << s->edits[1].decay << "\n";
-    ui.page = 9;
-    ui.wheel(376 + 4 * 151 + 60, 520, 1, 0);
-    ui.mouseDown(376 + 1208 - 50, 410, 0, 0);
-    ui.mouseUp(0, 0, 0);
-    s = grab(*engine);
-    std::cout << "shared fx division=" << s->sendFx.delayDivision << " pingpong=" << s->sendFx.delayPingPong << "\n";
-    for (int b = 0; b < 120; ++b) engine->render(block);
-    ui.tick();
-    shot(ui, "ui-14-shared.png");
-    ui.mouseDown(100, 124 + 8 * 46 + 20, 0, 0);
-    ui.mouseUp(0, 0, 0);
-    ui.page = 1;
-    ui.mouseMove(376 + 30, 300, 0);
-    shot(ui, "ui-15-waveform.png");
-    // v0.8: a click chooses a step for the TRIG page; knobs on an empty step place a trig; empty FX page.
-    ui.key(KeyEscape, true, 0);
-    ui.mouseDown(100, 124 + 0 * 46 + 20, 0, 0);
-    ui.mouseUp(0, 0, 0);
-    ui.page = 0;
-    ui.mouseDown(376 + 2 * 74 + 30, 280, 0, 0); // empty step 3 → trig + chosen
-    ui.mouseUp(0, 0, 0);
-    ui.mouseDown(376 + 3 * 151 + 60, 520, 0, 0); // probability: drag LEFT/down
-    ui.mouseMove(376 + 3 * 151 + 20, 540, 0);
-    ui.mouseUp(0, 0, 0);
-    {
-        auto s8 = grab(*engine);
-        const auto& st = s8->sequences[0].trig.tracks[0].steps[2];
-        std::cout << "v0.8 click step3 trig=" << st.trig << " prob=" << int(st.probability) << " (" << ui.status << ")\n";
-    }
-    ui.mouseDown(376 + 4 * 151 + 60, 520, 0, 0); // click CONDITION → menu
-    ui.mouseUp(0, 0, 0);
-    shot(ui, "ui-16-trig-chosen.png");
-    ui.mouseDown(376 + 2 * 74 + 30, 280, 0, 0); // re-click → removed
-    ui.mouseUp(0, 0, 0);
-    {
-        auto s8 = grab(*engine);
-        std::cout << "v0.8 re-click step3 trig=" << s8->sequences[0].trig.tracks[0].steps[2].trig << "\n";
-    }
-    ui.page = 6;
-    shot(ui, "ui-17-fx-empty.png");
-    ui.mouseDown(376 + 1 * 96 + 40, 194, 0, 0); // page 17-32 on a 16-step track → extend menu
-    ui.mouseUp(0, 0, 0);
-    ui.mouseDown(560, 34, 0, 0); // swing click → menu
-    ui.mouseUp(0, 0, 0);
-    // v0.9: FILTRE page on the bass, NOTES page (chord + arpeggiator) on a MIDI track, SAMPLE knob.
-    ui.key(KeyEscape, true, 0);
-    ui.mouseDown(100, 124 + 12 * 46 + 20, 0, 0);
-    ui.mouseUp(0, 0, 0);
-    ui.page = 2;
-    ui.wheel(376 + 1 * 151 + 60, 520, 10, 0); // RÉSONANCE
-    for (int b = 0; b < 60; ++b) engine->render(block);
-    ui.tick();
-    shot(ui, "ui-18-filter.png");
-    ui.mouseDown(100, 124 + 15 * 46 + 20, 0, 0);
-    ui.mouseUp(0, 0, 0);
-    ui.page = 1;
-    ui.wheel(376 + 0 * 151 + 60, 520, 29, 0); // NOTE 2 → +4
-    ui.wheel(376 + 1 * 151 + 60, 520, 32, 0); // NOTE 3 → +7
-    ui.wheel(376 + 4 * 151 + 60, 520, 1, 0);  // ARP MODE → MONTANT
-    {
-        auto s9 = grab(*engine);
-        const auto& tr = s9->sequences[0].trig.tracks[15];
-        std::cout << "v0.9 notes page: note2=" << tr.extra[size_t(lab::TrigNote2 - lab::TrigExtraFirst)]
-                  << " note3=" << tr.extra[size_t(lab::TrigNote3 - lab::TrigExtraFirst)] << " arp=" << int(tr.arpMode) << " (" << ui.status
-                  << ")\n";
-    }
-    shot(ui, "ui-19-notes.png");
+    std::cout << "keyboard: track=" << ui.selectedTrack << " step9 trig=" << s->sequences[0].trig.tracks[1].steps[8].trig << "\n";
     std::cout << "status: " << ui.status << "\n";
     return 0;
 }

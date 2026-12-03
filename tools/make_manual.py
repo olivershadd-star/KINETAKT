@@ -101,206 +101,195 @@ story += [Spacer(1, 30 * mm), Paragraph("KINETAKT", title), Spacer(1, 2 * mm),
           Paragraph("Mode d'emploi · séquenceur à la Elektron, pistes son et MIDI", h1),
           Paragraph(f"Version {VERSION} · ANKS Labs · logiciel libre et gratuit (AGPL-3.0)", small), Spacer(1, 8 * mm),
           picture("ui-1-demo.png"), Spacer(1, 6 * mm),
-          P("Ce guide se lit dans l'ordre : chaque partie ajoute une idée. En 10 minutes, tu sais tout faire. "
-            "Les numéros rouges sur les images renvoient aux explications juste en dessous."),
-          P("<b>La règle d'or :</b> si un potard ne réagit pas, regarde la barre tout en bas de la fenêtre. "
-            "Elle dit toujours ce qui se passe et quoi faire, et elle affiche une aide quand tu passes la souris sur un élément."),
+          P("KINETAKT se présente comme une machine Elektron : un écran au centre, 8 potards A à H, des touches de page, "
+            "16 touches de pas et quelques touches de fonction. Tout se fait avec ces éléments ; ce guide les présente dans l'ordre."),
+          P("<b>La règle d'or :</b> si quelque chose ne réagit pas, regarde la barre tout en bas. Elle dit ce qui se passe, "
+            "et affiche une aide quand tu survoles un élément. Le bandeau au-dessus des touches de pas rappelle le mode en cours."),
           PageBreak()]
 
 # ---------------------------------------------------------------- 1
-story += [Paragraph("1. L'écran en un coup d'œil", h1),
-          picture("ui-1-demo.png", [(196, 12, 234, 44, 1), (448, 12, 340, 44, 2), (110, 72, 875, 38, 3), (16, 124, 344, 736, 4),
-                                    (706, 128, 382, 40, 5), (376, 232, 1208, 96, 6), (376, 392, 892, 36, 7), (376, 440, 1208, 196, 8),
-                                    (376, 660, 1208, 196, 9), (16, 872, 1568, 26, 10)]),
-          legend([(1, "<b>PLAY / STOP / REC</b> : lecture (barre <b>Espace</b>), arrêt, enregistrement de ce que tu joues."),
-                  (2, "<b>TEMPO, SWING, LONG. MAÎTRE</b> : clic = liste de valeurs, ou glisser la souris / molette."),
-                  (3, "<b>Patterns A à P</b> : 16 boucles différentes. Clic = changer (en fin de boucle si ça joue). SONG = enchaîner les patterns."),
-                  (4, "<b>Les 16 pistes</b> : clic = choisir la piste. <b>M</b> = muet, <b>S</b> = solo, le chiffre en dB = volume (molette dessus), "
-                      "la barre sous le nom = vu-mètre."),
-                  (5, "<b>Réglages de la piste</b> : SON ou MIDI, LONGUEUR (nombre de pas), VITESSE, sample ou canal MIDI."),
-                  (6, "<b>Les pas</b> (step sequencer) : ce qui est allumé joue."),
-                  (7, "<b>Les pages de potards</b> : TRIG, SRC, FILTRE, AMP, FX1–FX4, LFO, FX COMMUNS (pistes MIDI : TRIG, NOTES, CC MIDI, LFO)."),
-                  (8, "<b>Les 8 potards</b> de la page choisie."),
-                  (9, "<b>MACROS</b> (8 potards raccourcis) ou <b>SCÈNES + CROSSFADER</b> : deux onglets."),
-                  (10, "<b>Barre d'état</b> : messages et aide.")]),
+story += [Paragraph("1. Le panneau", h1),
+          picture("ui-1-demo.png", [(16, 80, 286, 280, 1), (316, 16, 740, 46, 2), (316, 64, 740, 272, 3), (328, 344, 716, 206, 4),
+                                    (1076, 16, 508, 372, 5), (1076, 400, 508, 70, 6), (1076, 480, 508, 84, 7), (316, 596, 760, 40, 8),
+                                    (316, 660, 1262, 110, 9), (16, 596, 286, 174, 10)]),
+          legend([(1, "<b>Touches de fonction</b> : TRK (piste), PTN (pattern), MUTE, FUNC (fonction secondaire, ou touche Ctrl), "
+                      "PERF (scènes et macros), SONS, FICHIER, KIT, SONG, RÉGLAGES, GÉNÉRER, COPIER…, la sortie MIDI et les flèches."),
+                  (2, "<b>Haut de l'écran</b> : pattern (A–P), piste active (clic = menu de la piste), TEMPO, SWING, LONG. MAÎTRE "
+                      "(clic = liste, ou glisser / molette)."),
+                  (3, "<b>La page</b> : son nom (TRIG, SRC, FLTR…) et un dessin : forme d'onde, courbe du filtre, enveloppe, LFO…"),
+                  (4, "<b>Les 8 paramètres de la page</b>, rangés comme les potards : A B C D en haut, E F G H en bas. "
+                      "On peut aussi les tourner directement ici."),
+                  (5, "<b>Les potards A–H</b> : glisser vers le haut ou la droite = monter, molette aussi, Maj = réglage fin, "
+                      "double-clic = valeur par défaut."),
+                  (6, "<b>Les touches de page</b> : TRIG, SRC, FLTR, AMP, FX, MOD. FUNC + FLTR ou FUNC + AMP = réverbe et delay communs."),
+                  (7, "<b>La piste</b> : LONGUEUR, VITESSE, SON ou MIDI, SAMPLE (charger) ou CANAL MIDI ; copier, coller, effacer la piste."),
+                  (8, "<b>PAGE et voyants 1:4…4:4</b> : une piste a jusqu'à 64 pas, vus 16 par 16. Un voyant « + » rallonge la piste."),
+                  (9, "<b>Les 16 touches de pas</b> : rouge = trig, rouge pâle = lock sans note, blanc = tête de lecture."),
+                  (10, "<b>Transport</b> : REC (GRID ↔ PADS), ▶, ■, FILL, LIVE REC et CLOCK (horloge MIDI).")]),
           PageBreak()]
 
 # ---------------------------------------------------------------- 2
 story += [Paragraph("2. Premier son en 2 minutes", h1)]
-story += steps(["Lance <b>KINETAKT.exe</b> (ou ouvre le plugin dans Ableton). Un pattern de démonstration est chargé.",
-                "Appuie sur <b>Espace</b> : ça joue. Dans Ableton, lance la lecture de Live.",
-                "Clique la piste <b>1 · Kick</b> à gauche, puis clique des pas vides : ils s'allument en bleu et jouent.",
-                "Clique sur un pas allumé : il devient <b>choisi</b> (contour orange). Re-clique dessus : il s'éteint.",
-                "Ouvre l'onglet <b>SCÈNES + CROSSFADER</b> en bas et glisse le crossfader vers la droite : la basse se ferme, "
-                "la caisse claire part en réverbe, le clap en delay. Reviens à gauche.",
-                "Onglet <b>MACROS</b> : tourne M6 (FRÉQUENCE du filtre de la basse) ou M5 (réverbe de la caisse claire).",
-                "Pour remplacer un son : glisse un fichier WAV sur une piste, ou clique <b>SONS</b> pour parcourir tes dossiers."])
-story += [Spacer(1, 4), Paragraph("Tourner un potard", h2),
-          P("Clique sur le potard et <b>glisse vers le haut ou vers la droite</b> pour monter, vers le bas ou la gauche pour descendre. "
-            "La <b>molette</b> marche aussi. Avec <b>Maj</b> enfoncé, le réglage est plus fin. <b>Double-clic</b> = valeur par défaut. "
-            "Certains potards (CONDITION, FORME, DESTINATION du LFO, TEMPS du delay) ouvrent une <b>liste</b> quand tu cliques sans glisser."),
+story += steps(["Lance <b>KINETAKT.exe</b> (ou le plugin dans Ableton). La démo est chargée.",
+                "Clique ▶ (ou Espace). Dans Ableton, lance la lecture de Live.",
+                "Clique <b>TRK</b> puis la touche de pas <b>1</b> : tu es sur la piste 1 (grosse caisse).",
+                "Clique des touches de pas éteintes : elles s'allument en rouge et jouent. Re-clic sur un pas choisi (contour orange) = l'éteindre.",
+                "Clique <b>PERF</b> et glisse le crossfader vers la droite : la basse se ferme, la caisse claire et le clap partent dans les effets. "
+                "Les potards A–H sont alors les 8 macros. Re-clic sur PERF pour revenir.",
+                "Clique <b>TRK</b> puis <b>13</b> (la basse), puis la touche de page <b>FLTR</b> : tourne A (FRÉQUENCE) et B (RÉSONANCE).",
+                "Pour changer un son : SAMPLE ▾ (à droite), ou <b>SONS</b> pour parcourir tes dossiers, ou glisse un WAV sur la fenêtre."])
+story += [Spacer(1, 4), Paragraph("Au clavier de l'ordinateur", h2),
+          P("<b>1 à 8</b> et <b>Q à I</b> = les 16 touches de pas · <b>T</b> maintenu = TRK · <b>P</b> maintenu = PTN · <b>Ctrl</b> = FUNC · "
+            "<b>Espace</b> = lecture · <b>F</b> maintenu = FILL · <b>F1–F6</b> = touches de page · <b>M</b> = mode MUTE · "
+            "flèches = pages de pas et pistes, ou micro-timing / retrig quand un pas est choisi."),
           PageBreak()]
 
 # ---------------------------------------------------------------- 3
-story += [Paragraph("3. Le séquenceur : pas, longueur, vitesse", h1),
-          picture("ui-16-trig-chosen.png", [(522, 232, 74, 96, 1), (376, 392, 92, 36, 2), (376, 440, 1208, 196, 3), (472, 180, 286, 30, 4),
-                                             (866, 128, 214, 40, 5)], size=158),
-          legend([(1, "<b>Pas choisi</b> (contour orange) : c'est lui que règle la page TRIG. Clic sur un pas vide = il joue et il est choisi. "
-                      "Clic sur un autre pas allumé = il devient le pas choisi. Re-clic sur le pas choisi = il s'éteint."),
-                  (2, "<b>Page TRIG</b> (F1) : les réglages du pas choisi."),
-                  (3, "Les 8 réglages du pas (tableau ci-dessous). Si aucun pas n'est choisi, NOTE, VÉLOCITÉ et LONGUEUR règlent les futurs pas."),
-                  (4, "<b>Pages de pas</b> : une piste peut faire jusqu'à 64 pas, affichés par pages de 16. Si la piste est plus courte, "
-                      "clic sur <b>+ 17–32</b> = la rallonger (pas vides ou recopiés)."),
-                  (5, "<b>LONGUEUR</b> de la piste (clic = liste) et <b>VITESSE</b> (2x, 1/2x…). Chaque piste a sa propre longueur : "
-                      "une basse de 12 pas contre une batterie de 16 pas, c'est un polyrythme.")]),
-          grid([("NOTE", "Pistes MIDI : la note jouée. (Pistes son : la hauteur se règle sur la page SRC.)"),
-                ("VÉLOCITÉ", "La force de la frappe (1 à 127)."),
-                ("LONGUEUR", "Combien de pas la note dure."),
-                ("PROBABILITÉ", "Chance que le pas joue à chaque passage. 100 % = toujours, 50 % = une fois sur deux au hasard."),
-                ("CONDITION", "Quand le pas joue (clic = liste) : <b>1:4</b> = au 1er passage sur 4, <b>FILL</b> = seulement quand FILL est "
-                              "enfoncé, <b>!FILL</b> = jamais pendant FILL, <b>1ST</b> = seulement au premier passage, "
-                              "<b>PRE</b> = si le pas précédent de cette piste a joué, <b>NEI</b> = si la piste du dessus a joué."),
-                ("MICRO", "Décale le pas un peu avant ou après (en 24e de pas) : pour le groove."),
-                ("RETRIG", "Répète le son 2 à 8 fois dans le pas : roulements, flams."),
-                ("SLIDE", "Glisse en douceur vers les valeurs du pas suivant (hauteur, filtre…), comme une 303.")]),
-          Spacer(1, 6), Paragraph("Autres outils", h2),
-          P("<b>FILL</b> (en haut, ou touche <b>F</b> maintenue) : joue les pas marqués FILL. <b>SWING</b> : retarde un pas sur deux (66 % = ternaire). "
-            "<b>LONG. MAÎTRE</b> : longueur après laquelle toutes les pistes repartent ensemble (INF = chaque piste boucle seule). "
-            "<b>GÉNÉRER</b> : euclidien, aléatoire, humaniser, décaler, inverser, découper un sample… (<b>Ctrl+Z</b> si ça ne plaît pas). "
-            "<b>COPIER PAGE / COLLER PAGE</b> : dupliquer 16 pas."),
+story += [Paragraph("3. Les modes des touches de pas", h1),
+          P("Comme sur une Elektron, les 16 touches changent de rôle. Le bandeau à droite au-dessus d'elles indique le mode."),
+          grid([("GRID (REC allumé)", "Mode normal : les touches posent et retirent les trigs de la piste active."),
+                ("PADS (REC éteint)", "Les touches jouent les pistes 1 à 16, comme des pads. Avec <b>LIVE REC</b> et la lecture lancée, ce que tu joues s'enregistre."),
+                ("TRK", "Clique TRK puis une touche : choisir la piste. Clic droit sur une touche = menu de la piste."),
+                ("PTN", "Clique PTN puis une touche : choisir le pattern A–P (il démarre à la fin de la boucle). Clic droit = copier, coller, effacer."),
+                ("MUTE", "Vert = la piste joue. Clic = la rendre muette ou la rallumer, clic droit = solo."),
+                ("FUNC", "La prochaine action fait sa fonction secondaire (écrite en orange) : FUNC + clic sur un pas = lock sans note.")]),
+          Spacer(1, 6), picture("ui-6-trk.png", [(16, 80, 88, 48, 1), (316, 660, 1262, 130, 2)], size=150),
+          legend([(1, "TRK allumé…"), (2, "…les touches montrent les pistes (la piste active est allumée, les autres clignotent quand elles jouent).")]),
+          picture("ui-7-mute.png", [(214, 80, 88, 48, 1), (316, 660, 1262, 130, 2)], size=150),
+          legend([(1, "MUTE allumé…"), (2, "…vert = la piste joue, éteint = muette (ici la piste 3).")]),
           PageBreak()]
 
 # ---------------------------------------------------------------- 4
-story += [Paragraph("4. Varier un son pas par pas : les parameter locks", h1),
-          P("Un <b>lock</b> (verrou) change un réglage de son <b>pour un seul pas</b> : une caisse claire plus aiguë sur le pas 8, "
-            "un filtre fermé sur le pas 12, une réverbe sur le dernier coup… C'est le cœur des machines Elektron."),
-          picture("ui-2-locks.png", [(596, 232, 74, 96, 1), (376, 346, 1208, 30, 2), (376, 440, 146, 196, 3)]),
-          legend([(1, "<b>Clic droit</b> sur un ou plusieurs pas : ils sont <b>sélectionnés</b> (contour blanc)."),
-                  (2, "La ligne rouge le confirme : maintenant, les potards posent des locks au lieu de changer le son de toute la piste. "
-                      "COPIER LES PAS / COLLER ICI / EFFACER LOCKS / RELÂCHER (ou <b>Échap</b>)."),
-                  (3, "Tourne un potard (sur SRC, AMP, FX…) : il devient rouge, le pas porte un rond rouge avec le nombre de locks. "
-                      "Double-clic ou clic droit sur le potard = retirer le lock.")]),
-          Paragraph("Le geste rapide", h2),
-          P("Touche un potard (pour que KINETAKT sache lequel), puis <b>maintiens le clic sur un pas et tourne la molette</b> : "
-            "le réglage est verrouillé sur ce pas. Tu peux aussi poser un lock sur un pas <b>vide</b> : il ne joue pas, "
-            "mais change le son à partir de là (trigless lock)."),
+story += [Paragraph("4. Le séquenceur : page TRIG", h1),
+          picture("ui-3-trig.png", [(472, 660, 72, 110, 1), (316, 64, 740, 272, 2), (328, 344, 716, 206, 3), (16, 370, 286, 106, 4)], size=160),
+          legend([(1, "<b>Pas choisi</b> (contour orange) : clic sur un pas éteint = il joue et il est choisi ; clic sur un autre pas allumé = il devient le pas choisi ; "
+                      "re-clic = il s'éteint."),
+                  (2, "La page TRIG montre le pas choisi et toute la piste en petit (jusqu'à 64 pas)."),
+                  (3, "Ses 8 réglages (tableau ci-dessous). Sans pas choisi, NOTE, VÉLOCITÉ et LONGUEUR règlent les futurs pas."),
+                  (4, "Avec un pas choisi, les flèches ◀ ▶ règlent son micro-timing et ▲ ▼ son retrig, comme en maintenant un pas sur la machine.")]),
+          grid([("NOTE", "Pistes MIDI : la note jouée. (Pistes son : la hauteur se règle avec PITCH, page SRC.)"),
+                ("VÉLOCITÉ", "La force de la frappe (1 à 127)."),
+                ("LONGUEUR", "Combien de pas la note dure."),
+                ("PROBABILITÉ", "Chance que le pas joue à chaque passage."),
+                ("CONDITION", "Clic = liste : <b>1:4</b> = au 1er passage sur 4, <b>FILL</b> = seulement avec FILL, <b>1ST</b> = premier passage, "
+                              "<b>PRE</b> = si le pas précédent a joué, <b>NEI</b> = si la piste du dessus a joué…"),
+                ("MICRO", "Décale le pas un peu avant ou après (en 24e de pas)."),
+                ("RETRIG", "Répète le son 2 à 8 fois dans le pas."),
+                ("SLIDE", "Glisse vers les valeurs du pas suivant, comme une 303.")]),
+          Spacer(1, 4),
+          P("<b>Longueur, vitesse, swing :</b> LONGUEUR et VITESSE à droite (chaque piste a les siennes : polyrythmes), SWING et LONG. MAÎTRE "
+            "en haut de l'écran. <b>GÉNÉRER</b> : euclidien, aléatoire, humaniser, décaler, inverser, découper un sample (Ctrl+Z pour annuler)."),
           PageBreak()]
 
 # ---------------------------------------------------------------- 5
-story += [Paragraph("5. Le son d'une piste", h1),
-          Paragraph("SRC : le sample", h2),
-          picture("ui-15-waveform.png", [(376, 440, 750, 196, 1), (1131, 440, 145, 196, 2), (1282, 440, 297, 196, 3)], size=132),
-          legend([(1, "<b>PITCH</b> (hauteur en demi-tons), <b>START</b> / <b>END</b> (début et fin du sample), <b>LEVEL</b> (volume), <b>PAN</b>."),
-                  (2, "<b>SAMPLE</b> : un autre son pour certains pas (sample lock). Clic = la <b>réserve</b> du projet (jusqu'à 128 WAV) : "
-                      "« Ajouter un WAV à la réserve… ». Sélectionne des pas (clic droit) et tourne SAMPLE : seuls ces pas jouent l'autre son. "
-                      "Tu peux aussi glisser un WAV directement sur ce potard."),
-                  (3, "La forme d'onde : trait vert = START, trait rouge = END, traits orange = tranches d'un sample découpé (GÉNÉRER → Découper).")]),
-          Paragraph("FILTRE : le filtre de la piste", h2),
-          picture("ui-18-filter.png", [(376, 440, 297, 196, 1), (678, 440, 145, 196, 2), (829, 440, 145, 196, 3), (980, 440, 599, 196, 4)], size=132),
-          legend([(1, "<b>FRÉQUENCE</b> (à fond = filtre ouvert, il ne change rien) et <b>RÉSONANCE</b> (le son siffle autour de la fréquence)."),
-                  (2, "<b>TYPE</b> (clic = liste) : passe-bas 24 ou 12 (enlève les aigus), passe-haut (enlève les graves), passe-bande, coupe-bande."),
-                  (3, "<b>PROFONDEUR</b> : de combien l'enveloppe ouvre (+) ou ferme (−) le filtre à chaque note."),
-                  (4, "L'enveloppe du filtre : <b>ATTACK, DECAY, SUSTAIN, RELEASE</b>. Exemple « wah » de basse : PROFONDEUR +40, DECAY 250 ms.")]),
-          Paragraph("AMP : l'enveloppe et les envois", h2),
-          P("<b>ATTACK</b> = montée du son. <b>DECAY</b> = durée : « entier » joue tout le sample, une valeur en ms le raccourcit "
-            "(idéal pour un charleston fermé ou une grosse caisse sèche). <b>SUSTAIN</b> sous 100 % = niveau tenu après le decay. "
-            "<b>RELEASE</b> = extinction à la fin de la note. <b>ENVOI RÉVERBE</b> et <b>ENVOI DELAY</b> = quantité de son envoyée "
-            "aux effets communs (partie 6)."),
-          Paragraph("FX1 à FX4 : 4 effets par piste", h2),
-          picture("ui-17-fx-empty.png", [(376, 440, 1208, 196, 1), (1284, 392, 188, 36, 2), (1480, 392, 104, 36, 3)], size=132),
-          legend([(1, "Un emplacement vide : clique dedans pour choisir parmi 31 effets (filtres, saturations, compresseurs, delays, lo-fi…)."),
-                  (2, "Changer d'effet à tout moment."),
-                  (3, "<b>ACTIF / BYPASS</b> : couper l'effet sans perdre ses réglages.")]),
-          P("Un effet a entre 1 et 6 réglages : les cases marquées « — » sont simplement libres. L'effet « Reverb » en insert est lourd "
-            "pour le processeur : préfère la réverbe commune."),
+story += [Paragraph("5. Varier un son pas par pas : les parameter locks", h1),
+          P("Un <b>lock</b> change un réglage de son pour un seul pas. Sur la machine, on maintient une touche de pas et on tourne un potard ; "
+            "à la souris, on <b>maintient le pas par un clic droit</b> (HOLD)."),
+          picture("ui-2-locks.png", [(550, 660, 72, 110, 1), (1076, 16, 121, 182, 2), (316, 806, 1268, 40, 3)], size=160),
+          legend([(1, "<b>Clic droit</b> sur un ou plusieurs pas : ils sont maintenus (contour blanc)."),
+                  (2, "Tourne un potard sur n'importe quelle page (ici PITCH, page SRC) : il devient rouge, sa case à l'écran porte un « L ». "
+                      "Double-clic ou clic droit sur le potard = retirer le lock."),
+                  (3, "Le bandeau rouge le confirme. COPIER LES PAS / COLLER ICI / EFFACER LOCKS / RELÂCHER (ou Échap).")]),
+          Paragraph("Les gestes rapides", h2),
+          P("Touche un potard, puis <b>maintiens le clic sur un pas et tourne la molette</b> : ce potard est verrouillé sur ce pas. "
+            "<b>FUNC + clic</b> sur un pas éteint = lock sans note (trigless) : le son change à partir de là sans rejouer."),
           PageBreak()]
 
 # ---------------------------------------------------------------- 6
-story += [Paragraph("6. Réverbe et delay communs", h1),
-          P("Une seule réverbe et un seul delay pour tout le kit, comme sur une Digitakt. Chaque piste y envoie plus ou moins de son "
-            "avec ses potards <b>ENVOI RÉVERBE</b> et <b>ENVOI DELAY</b> (page AMP). Ces envois se verrouillent par pas : "
-            "un seul coup de caisse claire dans la réverbe, par exemple."),
-          picture("ui-14-shared.png", [(376, 440, 600, 196, 1), (980, 440, 604, 196, 2), (1480, 392, 104, 36, 3)]),
-          legend([(1, "<b>Réverbe</b> : DÉCLIN (longueur), TAILLE, TIMBRE (sombre → brillant), RETOUR (volume de la réverbe dans le mix)."),
-                  (2, "<b>Delay</b> : TEMPS (clic = liste : 1/16, 1/8 pointée… toujours calé sur le tempo), RÉINJ. (nombre de répétitions), "
-                      "TIMBRE, RETOUR."),
-                  (3, "<b>PING-PONG</b> : les échos alternent gauche / droite.")]),
+story += [Paragraph("6. Le son d'une piste : SRC, FLTR, AMP, FX", h1),
+          Paragraph("SRC : le sample", h2),
+          picture("ui-15-src.png", [(316, 100, 740, 240, 1), (328, 344, 716, 206, 2)], size=130),
+          legend([(1, "La forme d'onde : trait vert = START, rouge = END, traits orange = tranches d'un sample découpé."),
+                  (2, "PITCH, START, END, LEVEL, PAN et <b>SAMPLE</b> : un autre son pour certains pas (clic = la réserve du projet, "
+                      "« Ajouter un WAV… » ; puis maintiens des pas et tourne SAMPLE).")]),
+          Paragraph("FLTR : le filtre", h2),
+          picture("ui-10-filter.png", [(316, 100, 740, 240, 1), (328, 344, 716, 206, 2)], size=130),
+          legend([(1, "La courbe du filtre ; le trait orange montre jusqu'où l'enveloppe l'ouvre."),
+                  (2, "FRÉQUENCE, RÉSONANCE, TYPE (clic = liste : passe-bas 24 / 12, passe-haut, passe-bande, coupe-bande), PROFONDEUR (+ / −), "
+                      "puis l'enveloppe ATTACK, DECAY, SUSTAIN, RELEASE.")]),
+          PageBreak(),
+          Paragraph("AMP : l'enveloppe et les envois", h2),
+          picture("ui-12-amp.png", [(316, 100, 740, 240, 1), (328, 344, 716, 206, 2)], size=130),
+          legend([(1, "L'enveloppe du volume dessinée."),
+                  (2, "ATTACK, DECAY (« entier » = tout le sample ; une valeur raccourcit le son), SUSTAIN, RELEASE, "
+                      "ENVOI RÉVERBE et ENVOI DELAY vers les effets communs.")]),
+          Paragraph("FX : 4 effets par piste", h2),
+          picture("ui-5-fx-empty.png", [(470, 64, 460, 36, 1), (328, 108, 716, 226, 2)], size=130),
+          legend([(1, "FX 1 à 4 : re-clic sur la touche FX = emplacement suivant. Clic sur le nom = changer d'effet ; ACTIF / BYPASS à droite."),
+                  (2, "Emplacement vide : clique dedans pour choisir parmi 31 effets (filtres, saturations, compresseurs, delays, lo-fi…).")]),
           PageBreak()]
 
 # ---------------------------------------------------------------- 7
-story += [Paragraph("7. Faire bouger le son : LFO, scènes, macros", h1),
-          Paragraph("LFO : un réglage qui oscille tout seul", h2),
-          picture("ui-9-lfo.png", [(376, 440, 297, 196, 1), (678, 440, 145, 196, 2), (829, 440, 145, 196, 3), (980, 440, 145, 196, 4),
-                                   (1131, 440, 145, 196, 5)], size=124),
-          legend([(1, "<b>FORME</b> (sinus, triangle, rampes, carré, aléatoire) et <b>CYCLE</b> (durée d'une oscillation en pas)."),
-                  (2, "<b>PROFONDEUR</b> : de combien le réglage bouge (+ ou −). À 0, rien ne bouge."),
-                  (3, "<b>DESTINATION</b> : clic = liste de ce que le LFO fait bouger (PAN, filtre, hauteur, envois…)."),
-                  (4, "<b>MODE</b> : LIBRE (tourne en continu), TRIG (repart à chaque pas joué), UNE FOIS (comme une enveloppe)."),
-                  (5, "<b>SORTIE</b> : la valeur du LFO en direct.")]),
-          Paragraph("Scènes et crossfader", h2),
-          picture("ui-8-scenes.png", [(552, 660, 250, 28, 1), (376, 702, 1200, 42, 2), (466, 764, 1028, 40, 3)], size=124),
-          legend([(1, "Onglet <b>SCÈNES + CROSSFADER</b>."),
-                  (2, "16 scènes. Une scène est une photo de réglages. Clic = <b>éditer</b> la scène (en vert) : tous les potards de toutes "
-                      "les pistes écrivent alors dans la scène, sans toucher au son de base. Re-clic = fini. "
-                      "Clic droit = la mettre en A ou en B, copier, effacer."),
-                  (3, "Le <b>crossfader</b> passe en douceur de la scène A (gauche) à la scène B (droite). Dans la démo, B est une version dub. "
-                      "Clic droit = l'assigner à un potard de ton contrôleur MIDI (MIDI Learn).")]),
-          Paragraph("Macros", h2),
-          P("Onglet <b>MACROS</b> : 8 grands potards raccourcis, chacun relié à un réglage de n'importe quelle piste. "
-            "Pour en changer : touche le potard voulu, puis <b>clic droit sur la macro → Assigner</b>. "
-            "MIDI Learn : clic droit sur la macro, puis tourne un potard de ton LPD8 / MPK."),
+story += [Paragraph("7. Réverbe et delay communs", h1),
+          P("FUNC + FLTR (ou FUNC + AMP) ouvre la page des effets partagés par toutes les pistes, comme sur une Digitakt. "
+            "Chaque piste y envoie du son avec ENVOI RÉVERBE et ENVOI DELAY (page AMP), verrouillables par pas."),
+          picture("ui-13-shared.png", [(328, 344, 352, 206, 1), (688, 344, 356, 206, 2), (940, 64, 106, 36, 3)], size=160),
+          legend([(1, "<b>Réverbe</b> : DÉCLIN, TAILLE, TIMBRE, RETOUR."),
+                  (2, "<b>Delay</b> calé sur le tempo : TEMPS (clic = liste), RÉINJ., TIMBRE, RETOUR."),
+                  (3, "<b>PING-PONG</b> : les échos alternent gauche / droite.")]),
           PageBreak()]
 
 # ---------------------------------------------------------------- 8
-story += [Paragraph("8. Patterns, morceau, sons", h1),
-          grid([("Patterns A–P", "Clic = jouer ce pattern (il démarre à la fin de la boucle en cours). Clic droit = copier / coller / effacer."),
-                ("SONG", "Enchaîne des patterns (A ×4, B ×2…) pour construire un morceau."),
-                ("KIT", "Chaque pattern utilise un kit de 16 sons. Plusieurs patterns peuvent partager le même kit."),
-                ("SONS", "Navigateur de sons : clic = écouter, double-clic = charger sur la piste. "
-                         "<b>RÉÉCHANTILLONNER</b> enregistre le pattern dans un WAV sur une piste ; <b>DÉCOUPER</b> le joue en tranches."),
-                ("FICHIER", "Nouveau, ouvrir, enregistrer (.kinetakt), importer un projet KICK, kits, "
-                            "<b>exporter le pattern en WAV</b> et <b>exporter les pistes séparées</b> (stems pour Ableton)."),
-                ("Ctrl+Z / Ctrl+Y", "Annuler / rétablir (64 fois) : pas, locks, scènes, réglages de son.")]),
-          Spacer(1, 6), picture("ui-11-browser.png", caption="Le navigateur SONS"),
+story += [Paragraph("8. Faire bouger le son : MOD et PERF", h1),
+          Paragraph("MOD : le LFO de la piste", h2),
+          picture("ui-9-lfo.png", [(316, 100, 740, 240, 1), (328, 344, 716, 206, 2)], size=130),
+          legend([(1, "La forme du LFO et sa destination ; le point vert = sa valeur en direct."),
+                  (2, "FORME, CYCLE, PROFONDEUR (+ / −, à 0 rien ne bouge), DESTINATION (clic = liste : filtre, hauteur, PAN, envois…), MODE "
+                      "(LIBRE, TRIG = repart à chaque pas, UNE FOIS).")]),
+          Paragraph("PERF : scènes, crossfader et macros", h2),
+          picture("ui-8-perf.png", [(328, 108, 716, 120, 1), (328, 250, 716, 60, 2), (1076, 16, 508, 372, 3)], size=130),
+          legend([(1, "16 scènes. Clic = <b>éditer</b> la scène (en vert) : quitte PERF et tourne les potards de n'importe quelle piste, "
+                      "ils écrivent dans la scène. Clic droit = la mettre en A ou en B, copier, effacer."),
+                  (2, "Le <b>crossfader</b> passe de la scène A à la scène B (dans la démo, B est une version dub). Clic droit = MIDI Learn."),
+                  (3, "En PERF, les potards A–H sont les <b>8 macros</b>. Clic droit sur une macro = l'assigner au dernier potard touché, ou MIDI Learn.")]),
           PageBreak()]
 
 # ---------------------------------------------------------------- 9
-story += [Paragraph("9. Les pistes MIDI : piloter un synthé", h1),
-          picture("ui-4-midi.png", [(706, 128, 150, 40, 1), (1088, 128, 96, 40, 2), (1016, 12, 300, 44, 3), (566, 392, 150, 36, 4)], size=150),
-          legend([(1, "<b>SON | MIDI</b> : une piste MIDI joue des notes au lieu d'un sample (pas en jaune)."),
-                  (2, "<b>CANAL MIDI</b> (1 à 16) du synthé visé."),
-                  (3, "<b>SORTIE MIDI</b> : où partent les notes. Pour Ableton en application autonome, installe "
-                      "<b>loopMIDI</b> (gratuit), crée un port, choisis-le ici, puis active ce port en entrée « Piste » dans Live."),
-                  (4, "<b>CC MIDI</b> : 8 potards qui envoient des Control Change (filtre, résonance…). Molette sur le titre = numéro de CC ; "
-                      "après le CC 127 viennent <b>PITCH BEND</b> et <b>AFTERTOUCH</b>. Ils se verrouillent par pas comme les potards de son.")]),
-          Paragraph("Page NOTES : accords et arpégiateur", h2),
-          picture("ui-19-notes.png", [(376, 440, 448, 196, 1), (980, 440, 599, 196, 2)], size=150),
-          legend([(1, "<b>NOTE 2, 3, 4</b> : notes ajoutées à la note du pas (clic = liste : tierce, quinte, septième, octave…). "
-                      "Un accord sur toute la piste, ou différent sur certains pas (lock)."),
-                  (2, "<b>Arpégiateur</b> : MODE (montant, descendant, aller-retour, aléatoire, ordre joué), VITESSE (1/32 à 1/4), "
-                      "OCTAVES (1 à 4), LONG. (durée de chaque note). Il égrène l'accord pendant la longueur du pas : "
-                      "règle la LONGUEUR du pas (page TRIG) à 4 ou 8 pour l'entendre.")]),
-          P("<b>CLOCK OUT</b> envoie l'horloge MIDI pour synchroniser une machine ou Ableton (Sync sur le port loopMIDI). "
-            "Sur la page TRIG d'une piste MIDI, <b>NOTE</b> règle la note du pas choisi."),
+story += [Paragraph("9. Patterns, morceau, sons", h1),
+          grid([("PTN + touche", "Jouer un autre pattern A–P (en fin de boucle). Clic droit = copier / coller / effacer."),
+                ("COPIER…", "Copier, coller ou effacer le pattern en cours."),
+                ("SONG", "Enchaîne des patterns (A ×4, B ×2…) pour construire un morceau."),
+                ("KIT", "Chaque pattern utilise un kit de 16 sons. Plusieurs patterns peuvent partager le même kit."),
+                ("SONS", "Navigateur : clic = écouter, double-clic = charger sur la piste active. RÉÉCHANTILLONNER enregistre le pattern dans un WAV ; "
+                         "DÉCOUPER le joue en tranches."),
+                ("FICHIER", "Nouveau, ouvrir, enregistrer (.kinetakt), importer un projet KICK, kits, exporter le pattern en WAV et les pistes séparées."),
+                ("Ctrl+Z / Ctrl+Y", "Annuler / rétablir (64 fois).")]),
+          Spacer(1, 6), picture("ui-11-browser.png", caption="Le navigateur SONS"),
+          PageBreak()]
+
+# ---------------------------------------------------------------- 10 MIDI
+story += [Paragraph("10. Les pistes MIDI : piloter un synthé", h1),
+          P("Choisis la piste (TRK + touche), puis <b>MIDI</b> à droite. Les touches de page changent de sens : <b>SRC = notes</b> (accords et "
+            "arpégiateur), <b>AMP = CC</b>, <b>MOD = LFO</b>. Règle le CANAL MIDI à droite et la SORTIE MIDI à gauche (loopMIDI pour Ableton, "
+            "ou MIDI du plugin)."),
+          picture("ui-4-midi.png", [(316, 100, 740, 240, 1), (328, 344, 530, 100, 2), (328, 450, 716, 100, 3)], size=140),
+          legend([(1, "Le clavier montre l'accord joué."),
+                  (2, "<b>NOTE 2, 3, 4</b> : notes ajoutées (clic = liste : tierce, quinte, septième…), verrouillables par pas."),
+                  (3, "<b>Arpégiateur</b> : MODE, VITESSE, OCTAVES, LONG. Il égrène l'accord pendant la LONGUEUR du pas (page TRIG).")]),
+          picture("ui-14-cc.png", [(328, 344, 716, 206, 1)], size=140),
+          legend([(1, "<b>Page CC</b> : 8 contrôleurs ; molette sur le nom = numéro de CC, puis PITCH BEND et AFTERTOUCH après le 127. "
+                      "Verrouillables par pas.")]),
           PageBreak()]
 
 # ---------------------------------------------------------------- 10
-story += [Paragraph("10. Dans Ableton (plugin VST3)", h1)]
+story += [Paragraph("11. Dans Ableton (plugin VST3)", h1)]
 story += steps(["Copie le dossier <b>KINETAKT.vst3</b> du ZIP dans <b>C:\\Program Files\\Common Files\\VST3</b>. "
                 "Si tu avais l'ancienne version ELEKTAKT, supprime d'abord <b>ELEKTAKT.vst3</b>.",
                 "Dans Live : Préférences → Plug-ins → Dossier système VST3 = On, puis <b>Relancer l'analyse</b>.",
                 "Navigateur : Plug-ins → <b>ANKS Labs → KINETAKT</b>, glisse-le sur une piste MIDI.",
                 "Lance la lecture de Live : KINETAKT suit le tempo et la position (bouton SYNC LIVE)."])
-story += [grid([("Sorties séparées", "Clic droit sur une piste de KINETAKT → Sortie audio de la piste → Sortie 2 à 9. Dans Live, crée une "
+story += [grid([("Sorties séparées", "Clic sur le nom de la piste en haut de l'écran (ou clic droit sur TRK) → Sortie audio de la piste → Sortie 2 à 9. Dans Live, crée une "
                                      "piste audio : Audio From = la piste de KINETAKT → KINETAKT / Sortie 2… Idéal pour enregistrer des stems."),
                 ("Pistes MIDI vers un synthé de Live", "SORTIE DES PISTES MIDI = MIDI du plugin, puis sur la piste du synthé : MIDI From = la piste de KINETAKT."),
-                ("Jouer depuis un clavier", "Les notes reçues jouent la piste choisie (ou les 16 pistes en mode pads, dans RÉGLAGES). Avec REC armé, elles s'enregistrent."),
+                ("Jouer depuis un clavier", "Les notes reçues jouent la piste choisie (ou les 16 pistes en mode pads, dans RÉGLAGES). Avec LIVE REC, elles s'enregistrent."),
                 ("Sauvegarde", "Tout est enregistré dans le set Live.")]),
           Spacer(1, 10), Paragraph("Raccourcis clavier", h2),
-          grid([("Espace", "Lecture / stop (application autonome)"), ("F (maintenu)", "FILL"), ("Échap", "Relâcher la sélection, finir l'édition de scène"),
-                ("Suppr", "Effacer les locks des pas sélectionnés"), ("← →", "Pages de pas"), ("↑ ↓", "Piste précédente / suivante"),
-                ("F1 – F8", "Pages de potards"), ("R", "REC"), ("Ctrl+S / Ctrl+O / Ctrl+N", "Enregistrer / ouvrir / nouveau"),
-                ("Ctrl+C / Ctrl+V", "Copier / coller les pas sélectionnés ou la piste"), ("Ctrl+Z / Ctrl+Y", "Annuler / rétablir"),
+          grid([("Espace", "Lecture / stop (application autonome)"), ("1–8, Q–I", "Les 16 touches de pas"), ("T / P maintenus", "TRK / PTN"),
+                ("Ctrl", "FUNC"), ("M", "Mode MUTE"), ("F (maintenu)", "FILL"), ("Échap", "Relâcher, quitter TRK / PTN / MUTE, finir l'édition de scène"),
+                ("Suppr", "Effacer les locks des pas maintenus"), ("← →", "Pages de pas, ou micro-timing du pas choisi"),
+                ("↑ ↓", "Pistes, ou retrig du pas choisi"), ("F1 – F6", "Touches de page TRIG SRC FLTR AMP FX MOD (Maj = FUNC)"),
+                ("Ctrl+R", "LIVE REC"), ("Ctrl+S / Ctrl+O / Ctrl+N", "Enregistrer / ouvrir / nouveau"),
+                ("Ctrl+C / Ctrl+V", "Copier / coller les pas maintenus ou la piste"), ("Ctrl+Z / Ctrl+Y", "Annuler / rétablir"),
                 ("Maj + potard", "Réglage fin")]),
           PageBreak()]
 

@@ -2,34 +2,24 @@ KINETAKT — séquenceur à la Elektron · ANKS Labs
 ============================================
 
 LE MODE D'EMPLOI ILLUSTRÉ EST DANS CE DOSSIER : MODE-EMPLOI-KINETAKT.pdf
-NOUVEAU EN 0.9 : page FILTRE, sample par pas (potard SAMPLE), accords et arpégiateur MIDI (page NOTES).
-POUR TESTER EN 10 MINUTES : TEST-0.9.txt
+NOUVEAU EN 0.10 : l'interface se joue comme une machine Elektron (écran, potards A–H, touches de page et de pas).
+POUR TESTER EN 10 MINUTES : TEST-0.10.txt
 
 DÉMARRER
 1. Extrais tout le dossier ZIP (clic droit > Extraire tout), pas seulement KINETAKT.exe.
-2. Lance KINETAKT.exe. Un pattern de démonstration est chargé : appuie sur ESPACE.
-3. Clic sur un pas vide = poser un trig ; le pas est alors CHOISI (contour orange) et la page TRIG
+2. Lance KINETAKT.exe. La démo est chargée : appuie sur ESPACE (ou ▶ en bas à gauche).
+3. TRK puis une touche de pas (en bas) = choisir la piste. PTN puis une touche = choisir le pattern.
+4. Clic sur une touche de pas éteinte = trig ; le pas est CHOISI (contour orange) et la page TRIG
    règle sa probabilité, sa condition, son micro-timing, son retrig. Re-clic dessus = le retirer.
-   Potards : glisser vers le haut / la droite, ou molette. Si rien ne bouge, lis la barre du bas.
-4. Clic droit sur un pas = le sélectionner, puis tourne un potard = PARAMETER LOCK.
-   Plus rapide : maintiens le clic sur un pas et tourne la molette = lock du dernier potard touché.
-   Double-clic sur un potard = retirer le lock (ou revenir à la valeur par défaut).
-   Un pas vide sélectionné qui reçoit un lock devient un TRIGLESS LOCK (cadre rouge).
-5. Page TRIG (pas choisi ou sélectionné) : probabilité, CONDITION (1:4, FILL, PRE, NEI, 1ST…), micro-timing, retrig.
-6. Chaque piste a sa propre LONGUEUR (1 à 64 pas) et sa VITESSE (2x à 1/8x).
-7. Glisse un fichier WAV sur une piste pour charger ton propre son.
-8. SLIDE (page TRIG) : les valeurs verrouillées d'un pas glissent jusqu'au lock suivant.
-9. SCÈNES (en bas) : clic sur une scène pour l'éditer, clic droit pour la mettre en A ou B,
-   puis le crossfader passe de A à B (assignable à un potard MIDI par clic droit).
-10. LFO (dernière page de potards) : choisis une DESTINATION puis monte la PROFONDEUR.
-11. RÉGLAGES > Entrée MIDI : pads → les pads 36–51 de ton MPK mini jouent les pistes 1–16.
-12. GÉNÉRER ▾ (au-dessus des pas) : euclidien, aléatoire, mutation, accidents… Ctrl+Z si ça ne plaît pas.
-13. FICHIER > Exporter les pistes séparées : le mix + un WAV par piste, pour tes banques de loops.
-14. SONS : parcours tes WAV (clic = écouter, double-clic = charger), rééchantillonne le pattern
-    sur une piste puis DÉCOUPE-le en tranches jouées par les pas.
-15. Page AMP : ENVOI RÉVERBE / ENVOI DELAY (verrouillables par pas). Page FX COMMUNS : la réverbe
-    et le delay partagés par toutes les pistes (le delay suit le tempo, ping-pong possible).
-16. Molette sur le niveau d'une piste (à gauche, à côté de M / S) = régler son volume.
+5. Touches de page (sous les potards) : TRIG, SRC, FLTR, AMP, FX, MOD. FUNC + FLTR = réverbe et delay communs.
+6. Potards A–H : glisser vers le haut / la droite, ou molette. L'écran montre ce que fait chaque potard.
+7. Clic droit sur des pas = HOLD : les potards posent des PARAMETER LOCKS sur ces pas seulement.
+8. REC éteint = PADS : les touches jouent les 16 pistes. LIVE REC enregistre ce que tu joues.
+9. MUTE : les touches montrent quelles pistes jouent ; clic = muet, clic droit = solo.
+10. PERF : scènes et crossfader à l'écran, les potards A–H deviennent les 8 macros.
+11. Clic sur le nom de la piste (haut de l'écran) = menu de la piste : charger, type, canal, sortie…
+12. Clavier : 1–8 et Q–I = touches de pas, T = TRK, P = PTN, Ctrl = FUNC, M = MUTE.
+13. Si quelque chose ne réagit pas, lis la barre tout en bas de la fenêtre.
 
 PLUGIN VST3 DANS ABLETON
 0. Tu avais ELEKTAKT (ancien nom) ? Supprime d'abord le dossier ELEKTAKT.vst3 du dossier VST3.
@@ -37,7 +27,7 @@ PLUGIN VST3 DANS ABLETON
 1. Copie le dossier VST3\KINETAKT.vst3 dans C:\Program Files\Common Files\VST3
 2. Live : Préférences > Plug-ins > Dossier système VST3 = On, puis Relancer l'analyse.
 3. Plug-ins > ANKS Labs > KINETAKT sur une piste MIDI. La lecture suit Live.
-4. Sorties séparées : clic droit sur une piste de KINETAKT > Sortie audio de la piste.
+4. Sorties séparées : clic sur le nom de la piste (en haut de l'écran) > Sortie audio de la piste.
    Dans Live, piste audio > Audio From = piste KINETAKT > KINETAKT / Sortie n.
 
 ENVOYER LE MIDI VERS ABLETON DEPUIS L'APPLICATION (pistes MIDI + horloge)
@@ -50,7 +40,9 @@ ENVOYER LE MIDI VERS ABLETON DEPUIS L'APPLICATION (pistes MIDI + horloge)
    Arme une piste MIDI d'Ableton et règle son entrée sur loopMIDI, canal choisi.
 
 RACCOURCIS
-Espace = lecture/stop · F (maintenu) = FILL · Échap = relâcher la sélection
-Suppr = effacer les locks des pas sélectionnés · ←/→ pages de pas · ↑/↓ pistes
+Espace = lecture/stop · 1–8 et Q–I = les 16 touches de pas
+T (maintenu) = TRK (choisir la piste) · P (maintenu) = PTN (choisir le pattern)
+Ctrl (maintenu) = FUNC · M = MUTE · Ctrl+R = LIVE REC · F1–F6 = TRIG SRC FLTR AMP FX MOD
+F (maintenu) = FILL · Échap = relâcher la sélection · Suppr = effacer les locks
 Ctrl+S enregistrer · Ctrl+O ouvrir · Ctrl+N nouveau · Ctrl+Z annuler · Ctrl+Y rétablir
 Ctrl+C / Ctrl+V copier/coller les pas sélectionnés (ou la piste entière sans sélection)

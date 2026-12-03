@@ -1,5 +1,17 @@
 # KINETAKT — versions
 
+## 0.10.0 — interface façon Elektron
+- **Nouveau panneau** pensé comme une machine Elektron : un grand écran au centre, 8 potards A–H à droite, les touches de page **TRIG · SRC · FLTR · AMP · FX · MOD** dessous, les **16 touches de pas** en bas et les touches de fonction à gauche.
+- Plus de liste de pistes : **TRK + touche de pas** choisit la piste, **PTN + touche** le pattern, **MUTE** transforme les touches en mutes.
+- **FUNC** (ou Ctrl) donne la deuxième fonction des touches : FUNC + FLTR/AMP = réverbe et delay communs, FUNC + REC = LIVE REC.
+- **REC** bascule les touches de pas entre GRID (poser les pas) et **PADS** (jouer les pistes en direct) ; **LIVE REC** enregistre ce qui est joué.
+- **Maintenir une touche de pas + tourner un potard = lock** sur ce pas, comme sur la machine. Les flèches règlent micro-timing et retrig du pas choisi.
+- **PERF** : scènes, crossfader, et les potards A–H deviennent les 8 macros.
+- L'écran dessine ce qu'on règle : forme d'onde et tranches, courbe du filtre, enveloppes, effet, LFO, clavier des notes MIDI.
+- Clavier d'ordinateur : 1–8 / Q–I = touches de pas, T = TRK, P = PTN, M = MUTE, F1–F6 = pages, Ctrl = FUNC.
+- Mode d'emploi réécrit pour le nouveau panneau ; `TEST-0.10.txt` dans le ZIP.
+- Projets, presets et sets Live précédents s'ouvrent sans changement.
+
 ## 0.9.0 — le son Elektron
 - **Page FILTRE** sur chaque piste son (entre SRC et AMP) : passe-bas 24 / 12, passe-haut, passe-bande, coupe-bande ; FRÉQUENCE, RÉSONANCE, et une enveloppe dédiée (ATTACK, DECAY, SUSTAIN, RELEASE, PROFONDEUR ±). Filtre léger écrit pour KINETAKT, grand ouvert par défaut. Verrouillable par pas, dans les scènes, le LFO et les macros.
 - **Sample par pas (sample lock)** : une réserve de 128 samples par projet ; le potard SAMPLE (page SRC) choisit un autre son pour certains pas. Clic sur SAMPLE = la réserve ; un WAV glissé sur le potard y entre directement. La réserve est enregistrée avec le projet et dans le set Live.

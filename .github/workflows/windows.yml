@@ -75,7 +75,7 @@ jobs:
           New-Item -ItemType Directory -Force "$folder/VST3" | Out-Null
           Copy-Item -Recurse build/KINETAKT_VST3_artefacts/Release/VST3/KINETAKT.vst3 "$folder/VST3/"
           Copy-Item demo-kit/*.wav "$folder/demo-kit/"
-          Copy-Item LIRE-MOI.txt,TEST-0.9.txt,README.md,CHANGELOG.md,NOTICES.txt,LICENSE,docs/MODE-EMPLOI-KINETAKT.pdf "$folder/"
+          Copy-Item LIRE-MOI.txt,TEST-0.10.txt,README.md,CHANGELOG.md,NOTICES.txt,LICENSE,docs/MODE-EMPLOI-KINETAKT.pdf "$folder/"
           Compress-Archive -Path $folder -DestinationPath "dist/KINETAKT-Windows-x64-$version.zip" -Force
 
       - name: Publish release

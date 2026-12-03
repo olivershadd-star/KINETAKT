@@ -714,45 +714,61 @@ public:
             ui->mouseDown(x, y, button, 0);
             ui->mouseUp(x, y, button);
         };
+        // Panel coordinates: trig key i, knob i (see the layout in ui.cpp). No popup menu is opened.
+        auto key = [&](int i, int button = 0) { click(316 + i * 78 + (i / 4) * 6 + 36, 715, button); };
+        auto knobWheel = [&](int i, int delta) { ui->wheel(1076 + (i % 4) * 127 + 60, 16 + (i / 4) * 190 + 90, delta, 0); };
+        auto pageKey = [&](int i) { click(1076 + i * 85 + 39, 425); };
         switch (smokeStep++) {
-        case 0: click(232, 34); break;                   // PLAY
-        case 1: click(100, 124 + 12 * 46 + 20); break;   // track 13
-        case 2: click(376 + 3 * 74 + 30, 280, 1); break; // latch step 4
+        case 0: click(159, 715); break; // PLAY
+        case 1:
+            click(60, 104); // TRK
+            key(12);        // track 13
+            break;
+        case 2: key(3, 1); break; // hold step 4
         case 3:
-            ui->page = 1;
-            ui->wheel(376 + 60, 520, 3, 0);
+            pageKey(1);
+            knobWheel(0, 3);
             break; // PITCH lock
         case 4:
-            click(100, 124 + 15 * 46 + 20);
-            click(376 + 330 + 110, 148);
-            break;                           // track 16 → MIDI
-        case 5: click(376 + 20, 280); break; // trig
+            click(60, 104);
+            key(15);
+            click(1076 + 2 * 127 + 90, 504);
+            break;             // track 16 → MIDI
+        case 5: key(0); break; // trig
         case 6:
-            click(376 + 176 + 40, 670);
-            click(376 + 75 + 20, 720);
-            break; // scenes view, edit scene 2
+            click(159, 162);           // PERF
+            click(328 + 89 + 41, 137); // edit scene 2
+            break;
         case 7:
-            ui->page = 3;
-            ui->wheel(376 + 151 + 40, 500, -5, 0);
-            click(376 + 90 + 400, 784);
-            break; // scene value + crossfader
+            click(159, 162);
+            pageKey(3);
+            knobWheel(1, -5);
+            click(159, 162);
+            click(600, 276); // crossfader
+            click(159, 162);
+            break;
         case 8:
             ui->key('Z', true, trig::ModControl);
             ui->key('Y', true, trig::ModControl);
             break; // undo / redo
         case 9:
-            click(100, 124 + 2 * 46 + 20);
-            ui->page = 8;
-            ui->wheel(376 + 3 * 151 + 60, 520, 2, 0);
-            ui->wheel(376 + 2 * 151 + 60, 520, 40, 0);
+            click(60, 104);
+            key(2);
+            pageKey(5);
+            knobWheel(2, 40);
+            click(258, 104); // MUTE mode
+            key(2);
+            key(2);
+            click(258, 104);
             ui->key(trig::KeySpace, true, 0);
-            break; // LFO page, stop
+            break; // LFO page, mutes, stop
         case 10:
-            click(100, 124 + 5 * 46 + 20);
-            ui->page = 0;
-            click(1400, 90);
-            click(600, 226 + 40);
-            break; // track 6, sound browser, preview
+            click(60, 715); // PADS
+            key(0);
+            click(60, 715);
+            click(258, 162); // sound browser
+            click(600, 118 + 40);
+            break;
         case 11: ui->key(trig::KeyEscape, true, 0); break;
         case 12: InvalidateRect(window, nullptr, FALSE); break;
         default: DestroyWindow(window); break;

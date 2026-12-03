@@ -1,0 +1,50 @@
+KINETAKT 0.10 — 10 minutes de test (nouveau panneau façon Elektron)
+==================================================================
+
+Coche [x] ce qui marche, note ce qui coince (même vague : « je ne trouve pas », « ça craque »).
+Lance KINETAKT.exe, la démo se charge, appuie sur PLAY (ou ESPACE).
+
+Repères : écran au centre · 8 potards A–H à droite · touches de page TRIG SRC FLTR AMP FX MOD
+dessous · 16 touches de pas en bas · touches de fonction à gauche (TRK, PTN, MUTE, FUNC, PERF…).
+
+[ ] 1. LA DÉMO JOUE
+      Grosse caisse, caisse claire, charleston, clap, basse : tout s'entend, rien ne craque.
+
+[ ] 2. CHANGER DE PISTE (TRK)
+      Maintiens TRK (ou la touche T) et appuie sur une touche de pas : la piste change,
+      son nom s'affiche en haut de l'écran. Essaie la piste 13 (la basse).
+
+[ ] 3. POSER / RÉGLER UN PAS
+      Piste 1 : clique une touche de pas éteinte → elle s'allume. Clique-la encore pour la retirer.
+      Maintiens une touche allumée et tourne le potard PROBABILITÉ (page TRIG) à 50 % :
+      ce coup ne joue plus qu'une fois sur deux.
+
+[ ] 4. UN PAS DIFFÉRENT DES AUTRES (lock)
+      Piste 13 : maintiens une touche de pas allumée, page FLTR, tourne FRÉQUENCE.
+      Seul ce pas sonne plus sourd.
+
+[ ] 5. LE FILTRE
+      Piste 13, page FLTR : FRÉQUENCE, RÉSONANCE, TYPE (clic = liste). L'écran dessine la courbe.
+      Monte PROFONDEUR : chaque note de basse s'ouvre puis se referme.
+
+[ ] 6. RÉVERBE / DELAY COMMUNS
+      Maintiens FUNC (ou Ctrl) et appuie sur FLTR : réglages de la réverbe et du delay partagés.
+
+[ ] 7. PERF : SCÈNES, CROSSFADER, MACROS
+      Appuie sur PERF. Glisse le crossfader à droite : la basse se ferme, la caisse claire part
+      dans la réverbe. Les potards A–H deviennent les 8 macros : tourne-les.
+
+[ ] 8. MUTE
+      Appuie sur MUTE puis sur des touches de pas : chaque touche coupe / rallume une piste.
+      Re-MUTE pour sortir.
+
+[ ] 9. JOUER EN DIRECT
+      Touche REC → les touches de pas deviennent des PADS : chaque touche joue sa piste.
+      Touche LIVE (ou FUNC + REC, ou Ctrl+R) pendant la lecture : ce que tu joues est enregistré dans le pattern.
+
+[ ] 10. DANS ABLETON
+      Mets le VST3 KINETAKT sur une piste MIDI, lance la lecture de Live :
+      KINETAKT suit le tempo et joue. Ferme / rouvre le set : tout est retrouvé.
+
+Ce que tu n'as pas trouvé ou pas compris compte autant que les bugs.
+Le mode d'emploi illustré est dans docs/MODE-EMPLOI-KINETAKT.pdf.

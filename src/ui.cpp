@@ -34,62 +34,46 @@ std::string noteName(int note) {
 std::string patternName(int index) { return std::string(1, char('A' + index)); }
 std::string fileStem(const std::string& path) { return std::filesystem::u8path(path).stem().u8string(); }
 
-// ----- layout -----
-const Rect HeaderPlay{196, 12, 74, 44}, HeaderStop{276, 12, 74, 44}, HeaderRec{356, 12, 74, 44};
-const Rect HeaderTempo{448, 12, 118, 44}, HeaderSwing{574, 12, 96, 44}, HeaderMaster{678, 12, 110, 44}, HeaderFill{796, 12, 92, 44};
-const Rect HeaderClock{896, 12, 112, 44}, HeaderMidiOut{1016, 12, 300, 44}, HeaderFile{1324, 12, 128, 44},
-    HeaderSettings{1460, 12, 124, 44};
-constexpr int PatternY = 72, PatternH = 38, PatternX = 110, PatternW = 50, PatternGap = 5;
-Rect patternRect(int i) { return {PatternX + i * (PatternW + PatternGap), PatternY, PatternW, PatternH}; }
-const Rect PatternSong{1000, 72, 110, 38}, PatternKit{1118, 72, 110, 38}, PatternMenu{1236, 72, 110, 38}, PatternSounds{1354, 72, 110, 38};
-// Sound browser overlay (covers the main area).
-const Rect BrowserPanel{376, 124, 1208, 736}, BrowserClose{376 + 1208 - 130, 132, 118, 34}, BrowserLoad{376 + 1208 - 420, 132, 282, 34};
-constexpr int BrowserListY = 226, BrowserRowH = 30, BrowserRows = 20;
-Rect browserTab(int i) { return {376 + 14 + i * 176, 132, 170, 34}; }
-const Rect BrowserResample{376 + 14, 860 - 50, 300, 36}, BrowserChop{376 + 330, 860 - 50, 300, 36};
-constexpr int TrackX = 16, TrackY = 124, TrackW = 344, TrackH = 43, TrackGap = 3;
-Rect trackRect(int t) { return {TrackX, TrackY + t * (TrackH + TrackGap), TrackW, TrackH}; }
-Rect trackMute(int t) {
-    auto r = trackRect(t);
-    return {r.x + r.w - 70, r.y + 9, 30, 26};
-}
-Rect trackSolo(int t) {
-    auto r = trackRect(t);
-    return {r.x + r.w - 36, r.y + 9, 30, 26};
-}
-Rect trackPlay(int t) {
-    auto r = trackRect(t);
-    return {r.x + 6, r.y + 6, 32, 32};
-}
-Rect trackLevel(int t) {
-    auto r = trackRect(t);
-    return {r.x + r.w - 114, r.y + 9, 40, 26};
-}
-constexpr int MainX = 376, MainW = 1208;
-const Rect TrackType{MainX + 330, 128, 150, 40}, TrackLength{MainX + 490, 128, 110, 40}, TrackSpeed{MainX + 608, 128, 96, 40},
-    TrackChannel{MainX + 712, 128, 96, 40}, TrackSample{MainX + 712, 128, 250, 40};
-const Rect TrackCopy{MainX + 972, 128, 74, 40}, TrackPaste{MainX + 1052, 128, 74, 40}, TrackClear{MainX + 1132, 128, 76, 40};
-constexpr int PagesY = 180;
-Rect stepPageRect(int p) { return {MainX + p * 96, PagesY, 90, 30}; }
-const Rect FollowRect{MainX + 392, PagesY, 104, 30}, PageCopy{MainX + 504, PagesY, 120, 30}, PagePaste{MainX + 630, PagesY, 120, 30},
-    Generate{MainX + 756, PagesY, 132, 30};
-constexpr int StepY = 232, StepH = 96, StepW = 70, StepGapSmall = 4, StepGapBeat = 12;
-Rect stepRect(int i) {
-    const int beat = i / 4, inBeat = i % 4;
-    const int x = MainX + beat * (4 * StepW + 3 * StepGapSmall + StepGapBeat) + inBeat * (StepW + StepGapSmall);
-    return {x, StepY, StepW, StepH};
-}
-const Rect LatchInfo{MainX, 346, 520, 30}, LatchCopy{MainX + 544, 346, 160, 30}, LatchPaste{MainX + 712, 346, 160, 30},
-    LatchClear{MainX + 880, 346, 160, 30}, LatchRelease{MainX + 1048, 346, 160, 30};
-constexpr int TabY = 392, TabH = 36;
-constexpr int KnobY = 440, KnobH = 196, KnobW = 151;
-Rect knobRect(int i) { return {MainX + i * KnobW, KnobY, KnobW - 6, KnobH}; }
-const Rect FxBypass{MainX + MainW - 104, TabY, 104, TabH};
-constexpr int MacroY = 660, MacroH = 196;
-Rect macroRect(int i) { return {MainX + i * KnobW, MacroY + 34, KnobW - 6, MacroH - 34}; }
-const Rect ViewMacros{MainX, MacroY, 170, 28}, ViewScenes{MainX + 176, MacroY, 250, 28};
-Rect sceneRect(int i) { return {MainX + i * 75, MacroY + 42, 70, 42}; }
-const Rect Crossfader{MainX + 90, MacroY + 104, MainW - 180, 40};
+// ----- layout: an Elektron-style panel -----
+// Left: function keys. Centre: the screen. Right: data entry knobs A–H and page keys.
+// Bottom: page LEDs and the 16 trig keys, with transport keys on the left.
+Rect fnKey(int col, int row) { return {16 + col * 99, 80 + row * 58, 88, 48}; }
+const Rect KeyTrk = fnKey(0, 0), KeyPtn = fnKey(1, 0), KeyMute = fnKey(2, 0);
+const Rect KeyFunc = fnKey(0, 1), KeyPerf = fnKey(1, 1), KeySounds = fnKey(2, 1);
+const Rect KeyFile = fnKey(0, 2), KeyKit = fnKey(1, 2), KeySong = fnKey(2, 2);
+const Rect KeySettings = fnKey(0, 3), KeyGenerate = fnKey(1, 3), KeyPatternMenu = fnKey(2, 3);
+const Rect KeyMidiOut{16, 80 + 4 * 58, 286, 48};
+const Rect PadUp = fnKey(1, 5), PadLeft = fnKey(0, 6), PadDown = fnKey(1, 6), PadRight = fnKey(2, 6);
+const Rect KeyFill{16, 596, 88, 40}, KeyLive{115, 596, 88, 40}, KeyClock{214, 596, 88, 40};
+const Rect KeyRec{16, 660, 88, 110}, KeyPlay{115, 660, 88, 110}, KeyStop{214, 660, 88, 110};
+// Screen
+const Rect Screen{316, 16, 740, 548};
+const Rect ScreenTrack{328, 22, 420, 36}, HeaderTempo{760, 22, 92, 36}, HeaderSwing{858, 22, 72, 36}, HeaderMaster{936, 22, 110, 36};
+const Rect ScreenSub{470, 64, 460, 36}, ScreenAction{940, 64, 106, 36};
+const Rect Graph{328, 108, 716, 226};
+Rect cellRect(int i) { return {328 + (i % 4) * 180, 344 + (i / 4) * 106, 174, 100}; }
+// Knobs and page keys
+Rect knobRect(int i) { return {1076 + (i % 4) * 127, 16 + (i / 4) * 190, 121, 182}; }
+Rect pageKey(int i) { return {1076 + i * 85, 400, 79, 50}; }
+Rect trackBox(int i) { return {1076 + i * 127, 480, 121, 48}; }
+Rect trackSmall(int i) { return {1076 + i * 170, 536, 162, 28}; }
+// Page LEDs and trig keys
+const Rect KeyPage{316, 596, 88, 40};
+Rect stepPageRect(int p) { return {412 + p * 70, 596, 62, 40}; }
+const Rect FollowRect{700, 596, 100, 40}, PageCopy{808, 596, 130, 40}, PagePaste{946, 596, 130, 40};
+const Rect ModeInfo{1090, 596, 494, 40};
+constexpr int StepY = 660, StepH = 110, StepW = 72;
+Rect stepRect(int i) { return {316 + i * 78 + (i / 4) * 6, StepY, StepW, StepH}; }
+const Rect LatchInfo{316, 806, 560, 40}, LatchCopy{884, 806, 170, 40}, LatchPaste{1060, 806, 170, 40}, LatchClear{1236, 806, 170, 40},
+    LatchRelease{1412, 806, 170, 40};
+// Sound browser overlay (covers the screen, knobs and keys).
+const Rect BrowserPanel{316, 16, 1268, 844}, BrowserClose{316 + 1268 - 130, 24, 118, 34}, BrowserLoad{316 + 1268 - 420, 24, 282, 34};
+constexpr int BrowserListY = 118, BrowserRowH = 30, BrowserRows = 22;
+Rect browserTab(int i) { return {316 + 14 + i * 176, 24, 170, 34}; }
+const Rect BrowserResample{316 + 14, 860 - 50, 300, 36}, BrowserChop{316 + 330, 860 - 50, 300, 36};
+// PERF view (scenes, crossfader) inside the screen
+Rect sceneRect(int i) { return {328 + (i % 8) * 89, 112 + (i / 8) * 58, 83, 50}; }
+const Rect Crossfader{400, 256, 572, 40};
 
 enum class Field { Note = 0, Velocity, Length, Probability, Condition, Micro, Retrig, Slide, Count };
 struct Knob {
@@ -1122,7 +1106,7 @@ struct TrigUI::Impl {
         button(p, BrowserLoad, "CHARGER SUR LA PISTE " + std::to_string(ui.selectedTrack + 1), false, Green, 12, browserSelected >= 0);
         button(p, BrowserClose, "FERMER", false, Blue, 12);
         const auto folder = browserFolder();
-        p.text(r.x + 14, 176, r.w - 28, 30,
+        p.text(r.x + 14, 66, r.w - 28, 30,
                folder.empty() ? "Aucun dossier : clique sur AUTRE DOSSIER et choisis un WAV dedans."
                               : folder.u8string() + " — " + std::to_string(browserFiles.size()) + " fichier(s) WAV",
                11, Muted, Align::Left);
@@ -2052,43 +2036,6 @@ struct TrigUI::Impl {
         else if (k.ccSlot >= 0 && large)
             p.text(r.x + 4, r.y + r.h - 26, r.w - 8, 18, "molette titre = n° CC", 11, Dim, Align::Center);
     }
-    void paintScenes(Painter& p) {
-        const auto& pat = pattern();
-        p.text(MainX + 440, MacroY, 768, 28,
-               editScene >= 0
-                   ? "SCÈNE " + std::to_string(editScene + 1) + " EN ÉDITION : les potards de toutes les pistes écrivent dans la scène"
-                   : "clic = éditer une scène · clic droit = A / B, copier, effacer · le crossfader passe de A à B",
-               11, editScene >= 0 ? Green : Muted, Align::Left, editScene >= 0);
-        for (int i = 0; i < TrigScenes; ++i) {
-            const auto r = sceneRect(i);
-            const bool editing = editScene == i;
-            const auto& sc = pat.scenes[size_t(i)];
-            button(p, r, std::to_string(i + 1), editing, Green, 15);
-            if (sc.count)
-                p.text(r.x + 4, r.y + r.h - 15, r.w - 8, 13, std::to_string(sc.count) + " val.", 11, editing ? Bg : Muted, Align::Center);
-            if (pat.sceneA == i) {
-                p.round(r.x + 3, r.y + 3, 16, 16, 4, Blue);
-                p.text(r.x + 3, r.y + 3, 16, 16, "A", 11, Bg, Align::Center, true);
-            }
-            if (pat.sceneB == i) {
-                p.round(r.x + r.w - 19, r.y + 3, 16, 16, 4, Yellow);
-                p.text(r.x + r.w - 19, r.y + 3, 16, 16, "B", 11, Bg, Align::Center, true);
-            }
-        }
-        const auto& f = Crossfader;
-        const double x = std::clamp(snap->crossfader, 0., 1.);
-        p.text(MainX, f.y, 84, f.h, "A · " + std::to_string(pat.sceneA + 1), 15, Blue, Align::Left, true);
-        p.text(f.x + f.w + 6, f.y, 84, f.h, std::to_string(pat.sceneB + 1) + " · B", 15, Yellow, Align::Right, true);
-        p.round(f.x, f.y + 16, f.w, 8, 4, Line);
-        if (x > 0) p.round(f.x, f.y + 16, std::max(8, int(f.w * x)), 8, 4, mix(Blue, Yellow, x));
-        const int hx = f.x + int(f.w * x);
-        p.round(hx - 14, f.y, 28, f.h, 6, Ink);
-        p.fill(hx - 1, f.y + 8, 2, f.h - 16, Bg);
-        std::string info = "CROSSFADER " + std::to_string(int(std::lround(x * 100))) + " %";
-        if (faderCc >= 0) info += " · CC " + std::to_string(faderCc);
-        if (learnFader) info += " · LEARN : tourne un potard";
-        p.text(MainX, f.y + f.h + 6, MainW, 20, info + " · glisser ou molette · clic droit = MIDI Learn", 11, Muted, Align::Center);
-    }
     void sceneMenu(int index) {
         const auto& pat = pattern();
         const bool has = pat.scenes[size_t(index)].count > 0;
@@ -2157,305 +2104,659 @@ struct TrigUI::Impl {
         engine.setCrossfader(v);
         refresh();
     }
+    // ----- Elektron-style panel -----
+    // Trig keys: GRID (steps), PADS (play the tracks), or a function held: TRK (tracks), PTN (patterns), MUTE.
+    bool gridMode = true, trkHold = false, ptnHold = false, muteMode = false, funcLatch = false;
+    int padDown = -1;
+    bool func(int modifiers) const { return funcLatch || (modifiers & ModControl) != 0; }
+    static constexpr Color ScreenBg{7, 9, 13}, ScreenLine{38, 46, 60}, ScreenInk{226, 236, 246}, ScreenDim{96, 110, 130};
+    std::string pageTitle() const {
+        const int sel = ui.selectedTrack;
+        if (ui.page == sharedPage(sel)) return "FX COMMUNS";
+        if (ui.page == lfoPage(sel)) return "MOD";
+        if (isMidi(sel)) return ui.page == 0 ? "TRIG" : (ui.page == PageNotes ? "NOTES" : "CC");
+        if (fxPage()) return "FX " + std::to_string(fxSlot() + 1);
+        static const char* names[] = {"TRIG", "SRC", "FLTR", "AMP"};
+        return ui.page < 4 ? names[ui.page] : "";
+    }
+    // Page key → page (−1 = no page for this track type). FUNC + FLTR / AMP = the shared effects.
+    int pageForKey(int key, bool function) const {
+        const int sel = ui.selectedTrack;
+        if (function && (key == 2 || key == 3)) return sharedPage(sel);
+        if (isMidi(sel)) {
+            switch (key) {
+            case 0: return 0;
+            case 1: return PageNotes;
+            case 3: return PageCc;
+            case 5: return lfoPage(sel);
+            default: return -1;
+            }
+        }
+        switch (key) {
+        case 0: return 0;
+        case 1: return PageSrc;
+        case 2: return PageFilter;
+        case 3: return PageAmp;
+        case 4: return fxPage() ? PageFx + (fxSlot() + 1) % InsertSlots : PageFx;
+        default: return lfoPage(sel);
+        }
+    }
+    bool pageKeyActive(int key) const {
+        const int sel = ui.selectedTrack;
+        if (ui.page == sharedPage(sel)) return false;
+        if (key == 4) return fxPage();
+        const int target = pageForKey(key, false);
+        return target >= 0 && target == ui.page;
+    }
+    void pressPageKey(int key, bool function) {
+        const int target = pageForKey(key, function);
+        if (target < 0) {
+            status("Cette touche n'a pas de page sur une piste MIDI (pages : TRIG, SRC = notes, AMP = CC, MOD = LFO).");
+            return;
+        }
+        const bool again = target == ui.page;
+        ui.page = target;
+        funcLatch = false;
+        if (fxPage())
+            status("FX " + std::to_string(fxSlot() + 1) + " · " + effectNameOf(fxSlot()) + " — re-clic sur FX = emplacement suivant.");
+        (void)again;
+    }
+    std::string effectNameOf(int slot) const {
+        const auto effect = snap->edits[size_t(ui.selectedTrack)].inserts[size_t(slot)].effect;
+        return effect == InsertEffect::None ? "vide" : insertEffectName(effect);
+    }
+    void panelKey(Painter& p, const Rect& r, const std::string& label, bool lit, Color led, const std::string& under = "") {
+        p.round(r.x, r.y, r.w, r.h, 6, lit ? mix(Panel2, led, .22) : Panel2);
+        p.roundFrame(r.x, r.y, r.w, r.h, 6, lit ? led : Line, lit ? 2 : 1);
+        p.round(r.x + 8, r.y + 7, 12, 5, 2, lit ? led : mix(Panel, led, .25));
+        p.text(r.x + 4, r.y, r.w - 8, r.h, label, 12, lit ? White : Ink, Align::Center, true);
+        if (!under.empty()) p.text(r.x - 4, r.y + r.h + 1, r.w + 8, 14, under, 11, Orange, Align::Center);
+    }
+    // One parameter cell on the screen (same order as the knobs A–H).
+    void drawCell(Painter& p, const Rect& r, const Knob& k, int index, bool hot) {
+        const bool marked = k.locked || k.scene;
+        const Color mark = k.scene ? Green : Red;
+        p.round(r.x, r.y, r.w, r.h, 6, hot ? Color{16, 20, 28} : Color{11, 14, 20});
+        p.roundFrame(r.x, r.y, r.w, r.h, 6, marked ? mark : ScreenLine, marked ? 2 : 1);
+        p.text(r.x + 8, r.y + 6, 16, 16, std::string(1, char('A' + index)), 11, ScreenDim, Align::Left, true);
+        if (!k.kind) {
+            p.text(r.x, r.y, r.w, r.h, "—", 14, ScreenLine, Align::Center);
+            return;
+        }
+        p.text(r.x + 24, r.y + 6, r.w - 30, 16, k.label, 11, k.enabled ? (marked ? mark : ScreenDim) : ScreenLine, Align::Left, true);
+        p.text(r.x + 6, r.y + 28, r.w - 12, 36, k.display, 19, k.enabled ? ScreenInk : ScreenLine, Align::Center, true);
+        p.fill(r.x + 10, r.y + r.h - 16, r.w - 20, 4, ScreenLine);
+        if (k.enabled && k.kind != 4)
+            p.fill(r.x + 10, r.y + r.h - 16, std::max(2, int((r.w - 20) * std::clamp(k.value, 0., 1.))), 4, marked ? mark : Blue);
+        if (k.locked) p.text(r.x + r.w - 26, r.y + 6, 20, 14, "L", 11, Red, Align::Right, true);
+    }
+    // A data entry knob: the screen shows what it does; the knob shows its letter, position and value.
+    void drawPanelKnob(Painter& p, const Rect& r, const Knob& k, int index, bool hot) {
+        const bool marked = k.locked || k.scene;
+        const Color mark = k.scene ? Green : Red;
+        p.round(r.x, r.y, r.w, r.h, 10, hot ? Panel2 : Panel);
+        p.roundFrame(r.x, r.y, r.w, r.h, 10, marked ? mark : Line, marked ? 2 : 1);
+        p.text(r.x + 10, r.y + 8, 30, 22, std::string(1, char('A' + index)), 16, marked ? mark : Muted, Align::Left, true);
+        const int cx = r.x + r.w / 2, cy = r.y + 84, radius = 40;
+        p.disc(cx, cy, radius + 6, Color{12, 15, 21});
+        p.arc(cx, cy, radius, 135, 270, Line, 6);
+        if (k.kind && k.enabled) {
+            const Color c = marked ? mark : (k.kind == 2 ? Yellow : (k.kind >= 3 ? Orange : Blue));
+            p.arc(cx, cy, radius, 135, std::max(1., 270 * std::clamp(k.value, 0., 1.)), c, 6);
+            const double angle = (135 + 270 * std::clamp(k.value, 0., 1.)) * 3.14159265 / 180.;
+            p.line(cx, cy, cx + int(std::cos(angle) * (radius - 10)), cy + int(std::sin(angle) * (radius - 10)), Ink, 3);
+        }
+        p.disc(cx, cy, 6, k.kind && k.enabled ? Ink : Dim);
+        p.text(r.x + 4, r.y + 136, r.w - 8, 18, k.kind ? k.label : "", 11, k.enabled ? Muted : Dim, Align::Center, true);
+        p.text(r.x + 4, r.y + 154, r.w - 8, 22, k.kind ? k.display : "—", 14, k.kind && k.enabled ? Ink : Dim, Align::Center, true);
+    }
+    // ----- screen graphics, one per page -----
+    double knobValue(const std::vector<Knob>& list, int id) const {
+        for (const auto& k : list)
+            if (k.kind == 1 && k.id == id) return k.value;
+        return 0;
+    }
+    void graphFilter(Painter& p, const Rect& g, const std::vector<Knob>& list) {
+        const double freq = knobValue(list, TrigFilterFreq), reso = knobValue(list, TrigFilterReso);
+        const int type = int(std::lround(knobValue(list, TrigFilterType) * (FilterTypes - 1)));
+        const double depth = knobValue(list, TrigFilterDepth) * 2 - 1;
+        const double fc = 20 * std::pow(1000., freq), k = 2 - 1.96 * reso;
+        auto yOf = [&](double db) { return g.y + 20 + int((18 - std::clamp(db, -42., 18.)) / 60. * (g.h - 40)); };
+        p.line(g.x, yOf(0), g.x + g.w, yOf(0), ScreenLine);
+        int lastY = -1;
+        for (int x = 0; x < g.w; x += 2) {
+            const double f = 20 * std::pow(1000., double(x) / g.w), r = f / fc;
+            const double den = std::sqrt((1 - r * r) * (1 - r * r) + (k * r) * (k * r));
+            double h = 1 / den;
+            if (type == 0) h = h * h;
+            if (type == 2) h = r * r / den;
+            if (type == 3) h = k * r / den;
+            if (type == 4) h = std::abs(1 - r * r) / den;
+            const int y = yOf(20 * std::log10(std::max(h, 1e-6)));
+            if (lastY >= 0) p.line(g.x + x - 2, lastY, g.x + x, y, Blue, 2);
+            lastY = y;
+        }
+        if (std::abs(depth) > .01) {
+            const int x = g.x + int(std::clamp(freq + depth, 0., 1.) * g.w), x0 = g.x + int(freq * g.w);
+            p.line(x0, g.y + g.h - 12, x, g.y + g.h - 12, Orange, 3);
+            p.disc(x, g.y + g.h - 12, 5, Orange);
+            p.text(g.x, g.y + g.h - 32, g.w, 16, "l'enveloppe déplace la fréquence jusqu'ici", 11, Orange, Align::Right);
+        }
+        p.text(g.x, g.y, g.w, 18, std::string(filterTypeName(type)) + " · " + trigParamDisplay(TrigFilterFreq, freq), 12, ScreenInk,
+               Align::Left, true);
+    }
+    void graphEnvelope(Painter& p, const Rect& g, double attack, double decay, double sustain, double release, bool oneShot) {
+        const double a = attack * attack * 2, d = decay * decay * 2, r = release * release * 4;
+        const double s = oneShot && sustain >= .999 && decay > 0 ? 0 : sustain;
+        const double hold = .35, total = std::max(.05, a + (decay > 0 ? d : 0) + hold + r);
+        auto X = [&](double t) { return g.x + 10 + int(t / total * (g.w - 20)); };
+        auto Y = [&](double v) { return g.y + g.h - 16 - int(v * (g.h - 40)); };
+        double t = 0;
+        p.line(X(0), Y(0), X(a), Y(1), Blue, 3);
+        t = a;
+        if (decay > 0) {
+            p.line(X(t), Y(1), X(t + d), Y(s), Blue, 3);
+            t += d;
+        }
+        const double level = decay > 0 ? s : sustain;
+        p.line(X(t), Y(level), X(t + hold), Y(level), Blue, 3);
+        p.line(X(t + hold), Y(level), X(t + hold + r), Y(0), Blue, 3);
+        p.line(g.x, Y(0), g.x + g.w, Y(0), ScreenLine);
+    }
+    void graphLfo(Painter& p, const Rect& g) {
+        const auto& lfo = current().lfo;
+        const double depth = std::clamp(int(lfo.depth), -100, 100) / 100.;
+        const int mid = g.y + g.h / 2;
+        p.line(g.x, mid, g.x + g.w, mid, ScreenLine);
+        int lastY = -1;
+        for (int x = 0; x <= g.w; x += 3) {
+            const double ph = double(x) / g.w * 2;
+            const double q = ph - std::floor(ph);
+            double w = 0;
+            switch (lfo.wave) {
+            case LfoSine: w = std::sin(q * 6.283185307179586); break;
+            case LfoTriangle: w = 1 - 4 * std::abs(q - .5); break;
+            case LfoSawUp: w = 2 * q - 1; break;
+            case LfoSawDown: w = 1 - 2 * q; break;
+            case LfoSquare: w = q < .5 ? 1 : -1; break;
+            default: w = std::sin(std::floor(ph * 4) * 12.9898); break;
+            }
+            const int y = mid - int(w * (depth == 0 ? .15 : depth) * (g.h / 2 - 14));
+            if (lastY >= 0) p.line(g.x + x - 3, lastY, g.x + x, y, depth == 0 ? ScreenDim : Orange, 2);
+            lastY = y;
+        }
+        const double out = snap->trigLfo[size_t(ui.selectedTrack)];
+        p.disc(g.x + g.w - 12, mid - int(out * (g.h / 2 - 14)), 6, Green);
+        const auto dests = lfoDestinations(ui.selectedTrack);
+        const std::string dest = lfo.destination == TrigLfoNone ? "aucune destination (clic sur C)"
+                                                                : trigParamName(lfo.destination, &snap->edits[size_t(ui.selectedTrack)]);
+        p.text(g.x, g.y, g.w, 18, "LFO → " + dest + (lfo.depth == 0 ? " · profondeur 0 : rien ne bouge" : ""), 12, ScreenInk, Align::Left,
+               true);
+    }
+    void graphTrig(Painter& p, const Rect& g) {
+        const auto& tr = current();
+        const TrigStep* st = fieldStep();
+        const auto targets = fieldTargets();
+        if (st) {
+            p.text(g.x, g.y, 300, 40,
+                   targets.size() > 1 ? std::to_string(targets.size()) + " PAS" : "PAS " + std::to_string(targets.front() + 1), 28,
+                   ScreenInk, Align::Left, true);
+            std::string info = st->trig ? "trig" : (st->lockCount ? "lock sans note" : "vide");
+            if (st->trig && st->condition != TrigCondNone) info += " · condition " + trigConditionName(st->condition);
+            if (st->trig && st->probability < 100) info += " · " + std::to_string(st->probability) + " %";
+            if (st->lockCount) info += " · " + std::to_string(st->lockCount) + " lock(s)";
+            p.text(g.x, g.y + 42, g.w, 20, info, 13, ScreenDim, Align::Left);
+        } else {
+            p.text(g.x, g.y, g.w, 30, "AUCUN PAS CHOISI", 20, ScreenDim, Align::Left, true);
+            p.text(g.x, g.y + 34, g.w, 20, "Clique une touche de pas : NOTE, VÉLOCITÉ, LONGUEUR, PROBABILITÉ, CONDITION… se règlent ici.",
+                   12, ScreenDim, Align::Left);
+        }
+        // the whole track (up to 64 steps), playhead included
+        const int cell = std::max(6, std::min(20, (g.w - 10) / std::max(16, int(tr.length)) - 2));
+        const int playStep = snap->trigPlayStep[size_t(ui.selectedTrack)];
+        for (int s = 0; s < tr.length; ++s) {
+            const int x = g.x + (s % 32) * (cell + 2) + (s % 32) / 4 * 4, y = g.y + 110 + (s / 32) * (cell + 8);
+            const auto& step = tr.steps[size_t(s)];
+            Color c = step.trig ? Red : (step.lockCount ? mix(ScreenBg, Red, .4) : ScreenLine);
+            if (s == playStep && snap->playing) c = White;
+            p.round(x, y, cell, cell, 2, c);
+            if (s / 16 == ui.stepPage) p.fill(x, y + cell + 2, cell, 2, ScreenDim);
+        }
+    }
+    void graphNotes(Painter& p, const Rect& g) {
+        const auto& tr = current();
+        const TrigStep* st = fieldStep();
+        const int root = st && st->note >= 0 ? st->note : tr.defaultNote;
+        std::vector<int> notes{root};
+        for (int k = 0; k < 3; ++k) {
+            const int param = TrigNote2 + k;
+            const int at = st ? st->findLock(param) : -1;
+            const double v = at >= 0 ? st->locks[size_t(at)].value / double(TrigLockResolution)
+                                     : tr.extra[size_t(param - TrigExtraFirst)] / double(TrigLockResolution);
+            bool on = false;
+            const int offset = trigChordOffset(v, on);
+            if (on) notes.push_back(std::clamp(root + offset, 0, 127));
+        }
+        const int first = (root / 12 - 1) * 12, keys = 36;
+        const int w = (g.w - 20) / 21;
+        int whiteIndex = 0;
+        for (int n = first; n < first + keys; ++n) {
+            const int pc = n % 12;
+            if (pc == 1 || pc == 3 || pc == 6 || pc == 8 || pc == 10) continue;
+            const bool on = std::find(notes.begin(), notes.end(), n) != notes.end();
+            p.round(g.x + 10 + whiteIndex * w, g.y + 60, w - 3, 110, 3, on ? Yellow : ScreenInk);
+            ++whiteIndex;
+        }
+        whiteIndex = 0;
+        for (int n = first; n < first + keys; ++n) {
+            const int pc = n % 12;
+            const bool black = pc == 1 || pc == 3 || pc == 6 || pc == 8 || pc == 10;
+            if (!black) {
+                ++whiteIndex;
+                continue;
+            }
+            const bool on = std::find(notes.begin(), notes.end(), n) != notes.end();
+            p.round(g.x + 10 + whiteIndex * w - w / 3, g.y + 60, w * 2 / 3, 66, 2, on ? Yellow : ScreenBg);
+        }
+        std::string text;
+        for (int n : notes) text += noteName(n) + " ";
+        p.text(g.x, g.y, g.w, 22, "ACCORD : " + text, 14, ScreenInk, Align::Left, true);
+        p.text(g.x, g.y + 24, g.w, 20,
+               tr.arpMode ? std::string("ARPÉGIATEUR ") + arpModeName(tr.arpMode) + " · " + arpSpeedName(tr.arpSpeed) + " · " +
+                                std::to_string(tr.arpOctaves) + " oct."
+                          : "arpégiateur coupé (E)",
+               12, tr.arpMode ? Orange : ScreenDim, Align::Left);
+    }
+    void graphShared(Painter& p, const Rect& g) {
+        const auto& fx = snap->sendFx;
+        p.text(g.x, g.y, g.w / 2, 22, "RÉVERBE COMMUNE", 14, ScreenInk, Align::Left, true);
+        p.text(g.x + g.w / 2, g.y, g.w / 2, 22,
+               std::string("DELAY ") + delayDivisionName(fx.delayDivision) + (fx.delayPingPong ? " · PING-PONG" : ""), 14, ScreenInk,
+               Align::Left, true);
+        for (int i = 0; i < 40; ++i) {
+            const double v = std::exp(-i / (4 + fx.reverbDecay * 30.));
+            p.fill(g.x + 10 + i * 8, g.y + g.h - 20 - int(v * (g.h - 60)), 5, int(v * (g.h - 60)), mix(ScreenLine, Blue, fx.reverbReturn));
+        }
+        for (int i = 0; i < 8; ++i) {
+            const double v = std::pow(fx.delayFeedback, i);
+            const int x = g.x + g.w / 2 + 10 + i * 40;
+            const int h = int(v * (g.h - 60));
+            p.fill(x + (fx.delayPingPong && i % 2 ? 14 : 0), g.y + g.h - 20 - h, 10, h, mix(ScreenLine, Orange, fx.delayReturn));
+        }
+        p.text(g.x, g.y + 24, g.w, 18, "Les pistes y envoient du son avec ENVOI RÉVERBE / ENVOI DELAY (page AMP).", 11, ScreenDim,
+               Align::Left);
+    }
+    void graphCc(Painter& p, const Rect& g) {
+        const auto& tr = current();
+        p.text(g.x, g.y, g.w, 22, "CANAL MIDI " + std::to_string(tr.midiChannel + 1) + " · 8 contrôleurs", 14, ScreenInk, Align::Left,
+               true);
+        for (int c = 0; c < TrigMidiCcs; ++c) {
+            const int v = tr.ccValue[size_t(c)];
+            const int x = g.x + 10 + c * 88;
+            const int h = v < 0 ? 0 : int(v / 127. * (g.h - 80));
+            p.round(x, g.y + g.h - 30 - (g.h - 80), 60, g.h - 80, 3, ScreenLine);
+            if (h) p.round(x, g.y + g.h - 30 - h, 60, h, 3, Yellow);
+            p.text(x - 10, g.y + g.h - 26, 80, 18, trigCcNumberName(tr.ccNumber[size_t(c)]), 11, ScreenDim, Align::Center);
+        }
+    }
+    void graphFx(Painter& p, const Rect& g) {
+        const auto& insert = snap->edits[size_t(ui.selectedTrack)].inserts[size_t(fxSlot())];
+        if (insert.effect == InsertEffect::None) {
+            p.round(g.x, g.y, g.w, g.h, 8, Color{14, 20, 30});
+            p.roundFrame(g.x, g.y, g.w, g.h, 8, Blue, 2);
+            p.text(g.x, g.y + g.h / 2 - 34, g.w, 32, "EMPLACEMENT VIDE — clique ici pour choisir un effet", 18, Blue, Align::Center, true);
+            p.text(g.x, g.y + g.h / 2 + 6, g.w, 20, "31 effets Airwindows : filtres, saturations, compresseurs, delays, lo-fi…", 12,
+                   ScreenDim, Align::Center);
+            return;
+        }
+        std::string category;
+        for (const auto& info : insertEffectCatalog())
+            if (info.effect == insert.effect) category = info.category;
+        p.text(g.x, g.y + 40, g.w, 50, insertEffectName(insert.effect), 34, insert.bypass ? ScreenDim : ScreenInk, Align::Center, true);
+        p.text(g.x, g.y + 96, g.w, 20, category + (insert.bypass ? " · BYPASS" : ""), 13, insert.bypass ? Orange : ScreenDim,
+               Align::Center);
+        p.text(g.x, g.y + g.h - 24, g.w, 18, "Clic sur le nom (en haut) ou re-clic sur FX = changer d'emplacement / d'effet", 11, ScreenDim,
+               Align::Center);
+    }
+    void paintScreen(Painter& p, const std::vector<Knob>& list) {
+        const int sel = ui.selectedTrack;
+        const auto& pat = pattern();
+        const auto& tr = current();
+        p.round(Screen.x - 6, Screen.y - 6, Screen.w + 12, Screen.h + 12, 12, Color{40, 46, 58});
+        p.round(Screen.x, Screen.y, Screen.w, Screen.h, 8, ScreenBg);
+        // header
+        p.text(ScreenTrack.x, ScreenTrack.y, 58, ScreenTrack.h, patternName(snap->sequence), 28, Yellow, Align::Left, true);
+        p.text(ScreenTrack.x + 44, ScreenTrack.y, ScreenTrack.w - 44, 20, "T" + std::to_string(sel + 1) + " · " + trackName(sel), 16,
+               isMidi(sel) ? Yellow : ScreenInk, Align::Left, true);
+        p.text(ScreenTrack.x + 44, ScreenTrack.y + 20, ScreenTrack.w - 44, 16,
+               std::string(isMidi(sel) ? "MIDI canal " + std::to_string(tr.midiChannel + 1) : "SON") + " · " + std::to_string(tr.length) +
+                   " pas · " + trigSpeedName(tr.speed) + " · clic = menu de la piste",
+               11, ScreenDim, Align::Left);
+        char text[48];
+        std::snprintf(text, sizeof(text), "%.1f", snap->tempo);
+        auto headerBox = [&](const Rect& r, const std::string& caption, const std::string& value) {
+            p.roundFrame(r.x, r.y, r.w, r.h, 5, ScreenLine);
+            p.text(r.x + 6, r.y + 1, r.w - 12, 14, caption, 11, ScreenDim, Align::Left, true);
+            p.text(r.x + 6, r.y + 14, r.w - 12, 22, value, 15, ScreenInk, Align::Left, true);
+        };
+        headerBox(HeaderTempo, host.isPlugin() ? "TEMPO LIVE" : "TEMPO", text);
+        headerBox(HeaderSwing, "SWING", std::to_string(pat.swing) + "%");
+        headerBox(HeaderMaster, "LONG. MAÎTRE", pat.masterLength == 0 ? "INF" : std::to_string(pat.masterLength));
+        p.line(Screen.x + 10, 62, Screen.x + Screen.w - 10, 62, ScreenLine);
+        if (sceneView) {
+            paintPerf(p);
+            return;
+        }
+        // page title and sub-page
+        p.text(328, 64, 140, 36, pageTitle(), 24, Blue, Align::Left, true);
+        if (fxPage()) {
+            const auto& insert = snap->edits[size_t(sel)].inserts[size_t(fxSlot())];
+            for (int s = 0; s < InsertSlots; ++s)
+                p.round(ScreenSub.x + s * 16, ScreenSub.y + 14, 10, 10, 2, s == fxSlot() ? Blue : ScreenLine);
+            p.text(ScreenSub.x + 72, ScreenSub.y, ScreenSub.w - 72, ScreenSub.h, effectNameOf(fxSlot()) + " ▾", 16, ScreenInk, Align::Left,
+                   true);
+            if (insert.effect != InsertEffect::None) {
+                p.round(ScreenAction.x, ScreenAction.y, ScreenAction.w, ScreenAction.h, 5, insert.bypass ? ScreenLine : Green);
+                p.text(ScreenAction.x, ScreenAction.y, ScreenAction.w, ScreenAction.h, insert.bypass ? "BYPASS" : "ACTIF", 12,
+                       insert.bypass ? ScreenInk : ScreenBg, Align::Center, true);
+            }
+        } else if (ui.page == sharedPage(sel)) {
+            p.text(ScreenSub.x, ScreenSub.y, ScreenSub.w, ScreenSub.h, "réverbe + delay de toutes les pistes", 13, ScreenDim, Align::Left);
+            p.round(ScreenAction.x, ScreenAction.y, ScreenAction.w, ScreenAction.h, 5, snap->sendFx.delayPingPong ? Green : ScreenLine);
+            p.text(ScreenAction.x, ScreenAction.y, ScreenAction.w, ScreenAction.h, "PING-PONG", 12,
+                   snap->sendFx.delayPingPong ? ScreenBg : ScreenInk, Align::Center, true);
+        } else {
+            static const char* subtitles[] = {"réglages du pas choisi", "le sample", "filtre de la piste", "enveloppe et envois"};
+            const std::string sub =
+                isMidi(sel) ? (ui.page == 0 ? "réglages du pas choisi"
+                                            : (ui.page == PageNotes ? "accords et arpégiateur"
+                                                                    : (ui.page == PageCc ? "contrôleurs MIDI" : "LFO de la piste")))
+                            : (ui.page < 4 ? subtitles[ui.page] : "LFO de la piste");
+            p.text(ScreenSub.x, ScreenSub.y, ScreenSub.w, ScreenSub.h, sub, 13, ScreenDim, Align::Left);
+        }
+        // graphic
+        if (ui.page == 0)
+            graphTrig(p, Graph);
+        else if (ui.page == sharedPage(sel))
+            graphShared(p, Graph);
+        else if (ui.page == lfoPage(sel))
+            graphLfo(p, Graph);
+        else if (isMidi(sel))
+            ui.page == PageNotes ? graphNotes(p, Graph) : graphCc(p, Graph);
+        else if (ui.page == PageSrc)
+            paintWaveform(p, Graph);
+        else if (ui.page == PageFilter)
+            graphFilter(p, Graph, list);
+        else if (ui.page == PageAmp) {
+            graphEnvelope(p, Graph, knobValue(list, TrigAttack), knobValue(list, TrigDecay), knobValue(list, TrigSustain),
+                          knobValue(list, TrigRelease), true);
+            p.text(Graph.x, Graph.y, Graph.w, 18,
+                   "ENVELOPPE DU VOLUME · ENVOIS RÉVERBE " + trigParamDisplay(TrigSendReverb, knobValue(list, TrigSendReverb)) +
+                       " / DELAY " + trigParamDisplay(TrigSendDelay, knobValue(list, TrigSendDelay)),
+                   12, ScreenInk, Align::Left, true);
+        } else if (fxPage())
+            graphFx(p, Graph);
+        // the 8 parameters, laid out like the knobs
+        for (int i = 0; i < 8; ++i) drawCell(p, cellRect(i), list[size_t(i)], i, dragKnob == i || cellRect(i).in(mouseX, mouseY));
+    }
+    void paintPerf(Painter& p) {
+        const auto& pat = pattern();
+        p.text(328, 64, 300, 36, "PERF", 24, Green, Align::Left, true);
+        p.text(ScreenSub.x, ScreenSub.y, 576, ScreenSub.h,
+               editScene >= 0 ? "SCÈNE " + std::to_string(editScene + 1) + " EN ÉDITION : les potards de toutes les pistes écrivent dedans"
+                              : "scènes : clic = éditer · clic droit = A / B, copier, effacer",
+               12, editScene >= 0 ? Green : ScreenDim, Align::Left, editScene >= 0);
+        for (int i = 0; i < TrigScenes; ++i) {
+            const auto r = sceneRect(i);
+            const bool editing = editScene == i;
+            const auto& sc = pat.scenes[size_t(i)];
+            p.round(r.x, r.y, r.w, r.h, 5, editing ? Green : Color{16, 20, 28});
+            p.roundFrame(r.x, r.y, r.w, r.h, 5, sc.count ? mix(ScreenLine, Green, .6) : ScreenLine);
+            p.text(r.x, r.y, r.w, r.h - 12, std::to_string(i + 1), 16, editing ? ScreenBg : ScreenInk, Align::Center, true);
+            if (sc.count)
+                p.text(r.x, r.y + r.h - 18, r.w, 14, std::to_string(sc.count) + " val.", 11, editing ? ScreenBg : ScreenDim, Align::Center);
+            if (pat.sceneA == i) p.text(r.x + 4, r.y + 2, 14, 14, "A", 11, Blue, Align::Left, true);
+            if (pat.sceneB == i) p.text(r.x + r.w - 16, r.y + 2, 14, 14, "B", 11, Yellow, Align::Left, true);
+        }
+        const auto& f = Crossfader;
+        const double x = std::clamp(snap->crossfader, 0., 1.);
+        p.text(328, f.y, 66, f.h, "A " + std::to_string(pat.sceneA + 1), 16, Blue, Align::Left, true);
+        p.text(f.x + f.w + 6, f.y, 66, f.h, std::to_string(pat.sceneB + 1) + " B", 16, Yellow, Align::Right, true);
+        p.round(f.x, f.y + 16, f.w, 8, 4, ScreenLine);
+        if (x > 0) p.round(f.x, f.y + 16, std::max(8, int(f.w * x)), 8, 4, mix(Blue, Yellow, x));
+        const int hx = f.x + int(f.w * x);
+        p.round(hx - 14, f.y, 28, f.h, 6, ScreenInk);
+        std::string info = "CROSSFADER " + std::to_string(int(std::lround(x * 100))) + " %";
+        if (faderCc >= 0) info += " · CC " + std::to_string(faderCc);
+        if (learnFader) info += " · LEARN : tourne un potard";
+        p.text(328, f.y + f.h + 4, 716, 18, info + " · glisser ou molette · clic droit = MIDI Learn", 11, ScreenDim, Align::Center);
+        // macros on the cells and on the knobs A–H
+        for (int i = 0; i < 8; ++i) drawCell(p, cellRect(i), macroKnob(i), i, dragMacro == i);
+    }
+    Knob macroKnob(int i) const {
+        const auto& m = macros[size_t(i)];
+        Knob k;
+        k.kind = 1;
+        k.enabled = m.track >= 0;
+        k.value = m.value;
+        std::string name = m.track >= 0 ? trigParamName(m.param, &snap->edits[size_t(m.track)]) : "";
+        if (name.rfind("ENVOI ", 0) == 0) name = name.substr(6);
+        k.label = "M" + std::to_string(i + 1) + (m.track >= 0 ? " " + name : "");
+        k.display = m.track >= 0 ? "T" + std::to_string(m.track + 1) + " " + trigParamDisplay(m.param, m.value) : "libre";
+        if (learnMacro == i) k.display = "LEARN…";
+        if (m.midiCc >= 0) k.label += " CC" + std::to_string(m.midiCc);
+        return k;
+    }
+    // ----- trig keys -----
+    std::string modeName() const {
+        if (trkHold) return "TRK : choisis la piste";
+        if (ptnHold) return "PTN : choisis le pattern";
+        if (muteMode) return "MUTE : clic = muet / actif · clic droit = solo";
+        if (!gridMode) return record ? "PADS + LIVE REC : ce que tu joues s'enregistre" : "PADS : les touches jouent les pistes";
+        return record ? "GRID + LIVE REC" : "GRID : les touches posent les trigs";
+    }
+    void paintTrigKeys(Painter& p) {
+        const int sel = ui.selectedTrack;
+        const auto& tr = current();
+        const auto& seq = snap->sequences[snap->sequence];
+        const int playStep = snap->trigPlayStep[size_t(sel)];
+        const bool blink = (tickCount / 6) % 2 == 0;
+        for (int i = 0; i < 16; ++i) {
+            const auto r = stepRect(i);
+            Color led = Panel;
+            std::string top, under;
+            bool frame = false;
+            Color frameColor = White;
+            if (trkHold || muteMode || !gridMode) {
+                const bool silent = seq.tracks[size_t(i)].mute;
+                const Color type = isMidi(i) ? Yellow : Blue;
+                if (muteMode)
+                    led = silent ? Panel : (snap->trigFlash[size_t(i)] ? White : Green);
+                else
+                    led = i == sel ? type : (snap->trigFlash[size_t(i)] ? mix(Panel, type, .7) : mix(Panel, type, .18));
+                if (seq.tracks[size_t(i)].solo) {
+                    frame = true;
+                    frameColor = Yellow;
+                }
+                top = std::to_string(i + 1);
+                under = trackName(i).substr(0, 9);
+            } else if (ptnHold) {
+                const bool active = snap->sequence == i, queued = snap->queuedSequence == i;
+                led = active ? Blue : (queued && blink ? Yellow : (snap->patternUsed[size_t(i)] ? mix(Panel, Blue, .3) : Panel));
+                top = patternName(i);
+                under = "pattern " + patternName(i);
+            } else {
+                const int step = ui.stepPage * 16 + i;
+                top = std::to_string(step + 1);
+                if (step >= tr.length) {
+                    p.round(r.x, r.y, r.w, r.h, 8, Bg);
+                    p.roundFrame(r.x, r.y, r.w, r.h, 8, Panel);
+                    p.text(r.x, r.y + r.h + 2, r.w, 16, "", 11, Dim, Align::Center);
+                    continue;
+                }
+                const auto& st = tr.steps[size_t(step)];
+                const bool latched = std::find(ui.latched.begin(), ui.latched.end(), step) != ui.latched.end();
+                if (st.trig)
+                    led = st.lockCount && !blink ? mix(Panel, Red, .55) : Red;
+                else if (st.lockCount)
+                    led = mix(Panel, Red, .35);
+                if (snap->playing && playStep == step) led = st.trig ? White : mix(Panel, White, .45);
+                if (latched || (ui.latched.empty() && step == focusStep)) {
+                    frame = true;
+                    frameColor = latched ? White : Orange;
+                }
+                if (st.trig && st.condition != TrigCondNone)
+                    under = trigConditionName(st.condition);
+                else if (st.trig && st.probability < 100)
+                    under = std::to_string(st.probability) + "%";
+                else if (st.trig && st.retrig > 1)
+                    under = "x" + std::to_string(st.retrig);
+                else if (st.slide)
+                    under = "SLIDE";
+            }
+            p.round(r.x, r.y, r.w, r.h, 8, Panel2);
+            p.round(r.x + 6, r.y + 6, r.w - 12, 22, 4, led);
+            p.roundFrame(r.x, r.y, r.w, r.h, 8, frame ? frameColor : (i % 4 == 0 ? Dim : Line), frame ? 3 : 1);
+            p.text(r.x, r.y + 34, r.w, r.h - 40, top, 18, Ink, Align::Center, true);
+            if (!under.empty()) p.text(r.x - 3, r.y + r.h + 2, r.w + 6, 16, under, 11, Orange, Align::Center);
+        }
+    }
     void paint(Painter& p) {
         refresh();
-        const auto& pat = pattern();
-        const auto& seq = snap->sequences[snap->sequence];
         const int sel = ui.selectedTrack;
         const auto& tr = current();
         p.fill(0, 0, DesignWidth, DesignHeight, Bg);
-        // Header
-        p.text(16, 8, 176, 36, "KINETAKT", 25, Ink, Align::Left, true);
-        p.text(20, 42, 170, 18, "ANKS LABS · SÉQUENCEUR", 11, Blue, Align::Left, true);
-        button(p, HeaderPlay, "▶ PLAY", snap->playing, Green, 15);
-        button(p, HeaderStop, "■ STOP", false);
-        button(p, HeaderRec, "● REC", record, Red);
-        char text[64];
-        std::snprintf(text, sizeof(text), "%.1f", snap->tempo);
-        valueBox(p, HeaderTempo, host.isPlugin() ? "TEMPO (LIVE)" : "TEMPO BPM", text);
-        valueBox(p, HeaderSwing, "SWING", std::to_string(pat.swing) + " %");
-        valueBox(p, HeaderMaster, "LONG. MAÎTRE", pat.masterLength == 0 ? "INF" : std::to_string(pat.masterLength) + " pas");
-        button(p, HeaderFill, "FILL", snap->fill, Yellow);
-        if (host.isPlugin())
-            button(p, HeaderClock, "SYNC LIVE", true, Green, 13);
-        else
-            button(p, HeaderClock, "CLOCK OUT", snap->midiClockOut, Blue, 13);
-        const auto outs = host.midiOutputs();
-        const int out = host.midiOutput();
-        valueBox(p, HeaderMidiOut, host.isPlugin() ? "SORTIE DES PISTES MIDI" : "SORTIE MIDI (vers Ableton)",
-                 out >= 0 && out < int(outs.size()) ? outs[size_t(out)] : "aucune — clic pour choisir", out >= 0 ? Blue : Muted);
-        button(p, HeaderFile, "FICHIER", false);
-        button(p, HeaderSettings, "RÉGLAGES", false);
-        // Patterns
-        p.text(16, PatternY, 90, PatternH, "PATTERN", 13, Muted, Align::Left, true);
-        for (int i = 0; i < 16; ++i) {
-            const auto r = patternRect(i);
-            const bool active = snap->sequence == i, queued = snap->queuedSequence == i;
-            const bool content = snap->patternUsed[size_t(i)];
-            button(p, r, patternName(i), active, Blue, 16);
-            if (queued && (tickCount / 8) % 2 == 0) p.roundFrame(r.x - 2, r.y - 2, r.w + 4, r.h + 4, 8, Yellow, 2);
-            if (content && !active) p.disc(r.x + r.w - 9, r.y + 9, 3, Blue);
-        }
-        std::string chain;
-        for (int i = 0; i < snap->songLength; ++i) {
-            if (i) chain += " ";
-            chain += patternName(snap->song[size_t(i)].sequence) + "×" + std::to_string(snap->song[size_t(i)].repeats);
-        }
-        button(p, PatternSong, snap->songPlaying ? "SONG ▶" : "SONG", snap->songPlaying, Green, 13);
-        button(p, PatternKit, snap->program == 0 ? "KIT A" : "KIT " + patternName(snap->sequence), false, Blue, 13);
-        button(p, PatternMenu, "COPIER…", false, Blue, 13);
-        button(p, PatternSounds, "SONS", browserOpen, Orange, 13);
-        p.text(1472, PatternY, 112, PatternH, chain.empty() ? "song vide" : chain, 11, Muted, Align::Left);
-        // Tracks
-        bool anySolo = false;
-        for (const auto& t : seq.tracks) anySolo = anySolo || t.solo;
-        for (int t = 0; t < TrigTracks; ++t) {
-            const auto r = trackRect(t);
-            const bool selected = t == sel, midi = isMidi(t);
-            const Color typeColor = midi ? Yellow : Blue;
-            const bool silent = seq.tracks[t].mute || (anySolo && !seq.tracks[t].solo);
-            p.round(r.x, r.y, r.w, r.h, 8, selected ? Panel2 : Panel);
-            if (selected) p.roundFrame(r.x, r.y, r.w, r.h, 8, typeColor, 2);
-            const auto play = trackPlay(t);
-            p.round(play.x, play.y, play.w, play.h, 6, snap->trigFlash[t] ? typeColor : mix(Panel2, typeColor, .25));
-            p.text(play.x, play.y, play.w, play.h, std::to_string(t + 1), 14, snap->trigFlash[t] ? Bg : Ink, Align::Center, true);
-            p.text(r.x + 46, r.y + 4, 180, 20, trackName(t), 14, silent ? Dim : Ink, Align::Left, true);
-            if (!midi) {
-                const auto lv = trackLevel(t);
-                const double gain = snap->edits[size_t(t)].gain;
-                char db[16];
-                std::snprintf(db, sizeof(db), "%+.0f", gain > 0 ? 20 * std::log10(gain) : -99.);
-                p.round(lv.x, lv.y, lv.w, lv.h, 6, lv.in(mouseX, mouseY) ? Panel2 : Panel);
-                p.text(lv.x, lv.y, lv.w, lv.h, gain <= .001 ? "-∞" : db, 11, Muted, Align::Center);
-                const double peak = snap->trackPeaks[size_t(t)];
-                const double level = peak > 1e-5 ? std::clamp((20 * std::log10(peak) + 48) / 48, 0., 1.) : 0.;
-                p.fill(r.x + 46, r.y + r.h - 5, 180, 3, Panel2);
-                if (level > 0)
-                    p.fill(r.x + 46, r.y + r.h - 5, std::max(1, int(180 * level)), 3, peak > .98 ? Red : (level > .85 ? Yellow : Green));
-            }
-            const auto& tt = track(t);
-            p.text(r.x + 46, r.y + 23, 180, 16,
-                   std::string(midi ? "MIDI" : "SON") + " · " + std::to_string(tt.length) + " pas · " + trigSpeedName(tt.speed) +
-                       (!midi && snap->trackOutput[size_t(t)] > 0 ? " · → S" + std::to_string(snap->trackOutput[size_t(t)] + 1) : ""),
-                   11, midi ? Yellow : Muted, Align::Left);
-            button(p, trackMute(t), "M", seq.tracks[t].mute, Red, 13);
-            button(p, trackSolo(t), "S", seq.tracks[t].solo, Yellow, 13);
-        }
-        // Track header
-        p.text(MainX, 124, 320, 28, "PISTE " + std::to_string(sel + 1) + " · " + trackName(sel), 20, Ink, Align::Left, true);
-        p.text(MainX, 152, 320, 20,
-               isMidi(sel) ? "Clic droit sur une piste : type, canal, copier…" : "Glisse un WAV sur la piste ou clic droit → Charger", 11,
-               Muted, Align::Left);
+        p.text(16, 14, 286, 34, "KINETAKT", 26, Ink, Align::Left, true);
+        p.text(18, 48, 286, 18, "ANKS LABS · 16 PISTES SON / MIDI", 11, Blue, Align::Left, true);
+        // function keys
+        panelKey(p, KeyTrk, "TRK", trkHold, Blue);
+        panelKey(p, KeyPtn, "PTN", ptnHold, Blue);
+        panelKey(p, KeyMute, "MUTE", muteMode, Green);
+        panelKey(p, KeyFunc, "FUNC", funcLatch, Orange);
+        panelKey(p, KeyPerf, "PERF", sceneView, Green);
+        panelKey(p, KeySounds, "SONS", browserOpen, Orange);
+        panelKey(p, KeyFile, "FICHIER", false, Blue);
+        panelKey(p, KeyKit, snap->program == 0 ? "KIT A" : "KIT " + patternName(snap->sequence), false, Blue);
+        panelKey(p, KeySong, snap->songPlaying ? "SONG ▶" : "SONG", snap->songPlaying, Green);
+        panelKey(p, KeySettings, "RÉGLAGES", false, Blue);
+        panelKey(p, KeyGenerate, "GÉNÉRER", false, Orange);
+        panelKey(p, KeyPatternMenu, "COPIER…", false, Blue);
         {
-            const Rect a{TrackType.x, TrackType.y, TrackType.w / 2, TrackType.h},
-                b{TrackType.x + TrackType.w / 2, TrackType.y, TrackType.w / 2, TrackType.h};
-            button(p, a, "SON", !isMidi(sel), Blue, 13);
-            button(p, b, "MIDI", isMidi(sel), Yellow, 13);
+            const auto outs = host.midiOutputs();
+            const int out = host.midiOutput();
+            p.round(KeyMidiOut.x, KeyMidiOut.y, KeyMidiOut.w, KeyMidiOut.h, 6, Panel2);
+            p.roundFrame(KeyMidiOut.x, KeyMidiOut.y, KeyMidiOut.w, KeyMidiOut.h, 6, Line);
+            p.text(KeyMidiOut.x + 10, KeyMidiOut.y + 4, KeyMidiOut.w - 20, 14, host.isPlugin() ? "SORTIE DES PISTES MIDI" : "SORTIE MIDI",
+                   11, Muted, Align::Left, true);
+            p.text(KeyMidiOut.x + 10, KeyMidiOut.y + 20, KeyMidiOut.w - 20, 24,
+                   out >= 0 && out < int(outs.size()) ? outs[size_t(out)] : "aucune — clic", 13, out >= 0 ? Blue : Muted, Align::Left,
+                   true);
         }
-        valueBox(p, TrackLength, "LONGUEUR", std::to_string(tr.length) + " pas");
-        valueBox(p, TrackSpeed, "VITESSE", trigSpeedName(tr.speed));
-        if (isMidi(sel))
-            valueBox(p, TrackChannel, "CANAL MIDI", std::to_string(tr.midiChannel + 1), Yellow);
+        panelKey(p, PadUp, "▲", false, Blue);
+        panelKey(p, PadLeft, "◀", false, Blue);
+        panelKey(p, PadDown, "▼", false, Blue);
+        panelKey(p, PadRight, "▶", false, Blue);
+        p.text(16, 492, 286, 50,
+               pressStep >= 0 || !ui.latched.empty() || focusStep >= 0 ? "pas choisi : ◀▶ micro · ▲▼ retrig"
+                                                                       : "◀▶ pages de pas · ▲▼ pistes",
+               11, Muted, Align::Center);
+        panelKey(p, KeyFill, "FILL", snap->fill, Yellow);
+        panelKey(p, KeyLive, "LIVE REC", record, Red);
+        if (host.isPlugin())
+            panelKey(p, KeyClock, "SYNC LIVE", true, Green);
         else
-            valueBox(p, TrackSample, "SAMPLE (clic = charger)", trackName(sel));
-        button(p, TrackCopy, "COPIER", false, Blue, 12);
-        button(p, TrackPaste, "COLLER", false, Blue, 12, trackClipboard != nullptr);
-        button(p, TrackClear, "EFFACER", false, Red, 12);
-        // Step pages
-        const int playStep = snap->trigPlayStep[sel];
+            panelKey(p, KeyClock, "CLOCK", snap->midiClockOut, Blue);
+        panelKey(p, KeyRec, "REC", gridMode, Red, "grid");
+        panelKey(p, KeyPlay, "▶", snap->playing, Green, "play");
+        panelKey(p, KeyStop, "■", false, Blue, "stop");
+        // screen and knobs
+        const auto list = knobs();
+        paintScreen(p, list);
+        for (int i = 0; i < 8; ++i) {
+            if (sceneView)
+                drawPanelKnob(p, knobRect(i), macroKnob(i), i, dragMacro == i);
+            else
+                drawPanelKnob(p, knobRect(i), list[size_t(i)], i, dragKnob == i || knobRect(i).in(mouseX, mouseY));
+        }
+        static const char* pageKeys[6] = {"TRIG", "SRC", "FLTR", "AMP", "FX", "MOD"};
+        for (int i = 0; i < 6; ++i) {
+            const bool exists = pageForKey(i, false) >= 0;
+            std::string under = i == 2 ? "FUNC: delay" : (i == 3 ? "FUNC: réverbe" : "");
+            if (isMidi(sel) && i == 1) under = "notes";
+            if (isMidi(sel) && i == 3) under = "CC";
+            panelKey(p, pageKey(i), pageKeys[i], pageKeyActive(i), Blue, under);
+            if (!exists) p.round(pageKey(i).x, pageKey(i).y, pageKey(i).w, pageKey(i).h, 6, Color{24, 30, 42});
+            if (!exists) p.text(pageKey(i).x, pageKey(i).y, pageKey(i).w, pageKey(i).h, pageKeys[i], 12, Dim, Align::Center, true);
+        }
+        valueBox(p, trackBox(0), "LONGUEUR", std::to_string(tr.length) + " pas");
+        valueBox(p, trackBox(1), "VITESSE", trigSpeedName(tr.speed));
+        {
+            const Rect r = trackBox(2), a{r.x, r.y, r.w / 2, r.h}, b{r.x + r.w / 2, r.y, r.w - r.w / 2, r.h};
+            button(p, a, "SON", !isMidi(sel), Blue, 12);
+            button(p, b, "MIDI", isMidi(sel), Yellow, 12);
+        }
+        if (isMidi(sel))
+            valueBox(p, trackBox(3), "CANAL MIDI", std::to_string(tr.midiChannel + 1), Yellow);
+        else
+            valueBox(p, trackBox(3), "SAMPLE ▾", trackName(sel));
+        button(p, trackSmall(0), "COPIER PISTE", false, Blue, 11);
+        button(p, trackSmall(1), "COLLER PISTE", false, Blue, 11, trackClipboard != nullptr);
+        button(p, trackSmall(2), "EFFACER PISTE", false, Red, 11);
+        // page LEDs
+        panelKey(p, KeyPage, "PAGE", false, Blue);
+        const int playStep = snap->trigPlayStep[size_t(sel)];
         for (int page = 0; page < 4; ++page) {
             const auto r = stepPageRect(page);
             const bool usable = page < pages();
-            button(p, r, (usable ? "" : "+ ") + std::to_string(page * 16 + 1) + "–" + std::to_string(page * 16 + 16), ui.stepPage == page,
-                   Blue, 12, usable);
-            if (playStep >= 0 && playStep / 16 == page) p.fill(r.x + 8, r.y + r.h - 4, r.w - 16, 3, Green);
+            const bool playingHere = playStep >= 0 && playStep / 16 == page && snap->playing;
+            p.round(r.x, r.y, r.w, r.h, 6, Panel2);
+            p.round(r.x + 8, r.y + 8, r.w - 16, 8, 3,
+                    ui.stepPage == page ? Red : (playingHere ? mix(Panel, Red, .5) : (usable ? mix(Panel, Red, .15) : Panel)));
+            p.text(r.x, r.y + 18, r.w, 20, std::to_string(page + 1) + ":" + std::to_string(std::max(1, pages())) + (usable ? "" : " +"), 11,
+                   usable ? Ink : Dim, Align::Center, true);
         }
-        button(p, FollowRect, "SUIVRE", follow, Green, 12);
+        button(p, FollowRect, "SUIVRE", follow, Green, 11);
         button(p, PageCopy, "COPIER PAGE", false, Blue, 11);
         button(p, PagePaste, "COLLER PAGE", false, Blue, 11, pageClipboard != nullptr);
-        button(p, Generate, "GÉNÉRER ▾", false, Orange, 11);
-        p.text(MainX + 898, PagesY, 310, 30, "Pas maintenu + molette = lock", 11, Muted, Align::Left);
-        // Steps
-        const Color trigColor = isMidi(sel) ? Yellow : Blue;
-        for (int i = 0; i < 16; ++i) {
-            const int step = ui.stepPage * 16 + i;
-            const auto r = stepRect(i);
-            const bool exists = step < tr.length;
-            const auto& st = tr.steps[size_t(step)];
-            const bool latched = std::find(ui.latched.begin(), ui.latched.end(), step) != ui.latched.end();
-            const bool head = snap->playing && playStep == step;
-            Color fillColor = !exists ? Bg : (st.trig ? trigColor : Panel2);
-            if (st.trig && st.condition != TrigCondNone) fillColor = mix(trigColor, Yellow, .35);
-            p.round(r.x, r.y, r.w, r.h, 9, fillColor);
-            if (!exists) {
-                p.roundFrame(r.x, r.y, r.w, r.h, 9, Panel);
-                continue;
-            }
-            if (!st.trig && st.lockCount > 0) { p.roundFrame(r.x + 4, r.y + 4, r.w - 8, r.h - 8, 7, Red, 2); }
-            const bool focused = !latched && ui.latched.empty() && step == focusStep;
-            p.roundFrame(r.x, r.y, r.w, r.h, 9, latched ? White : (focused ? Orange : (i % 4 == 0 ? Dim : Line)),
-                         latched || focused ? 3 : 1);
-            const Color label = st.trig ? Bg : Muted;
-            p.text(r.x + 8, r.y + 6, 40, 18, std::to_string(step + 1), 12, label, Align::Left, true);
-            if (st.lockCount > 0) {
-                p.disc(r.x + r.w - 14, r.y + 14, 11, Red);
-                p.text(r.x + r.w - 23, r.y + 5, 18, 18, std::to_string(st.lockCount), 11, White, Align::Center, true);
-            }
-            std::string info;
-            if (st.trig) {
-                if (st.condition != TrigCondNone)
-                    info = trigConditionName(st.condition);
-                else if (st.probability < 100)
-                    info = std::to_string(st.probability) + "%";
-            }
-            if (!info.empty()) p.text(r.x + 4, r.y + r.h - 28, r.w - 8, 20, info, 13, label, Align::Center, true);
-            std::string flags;
-            if (st.slide) flags += "SLIDE ";
-            if (st.trig && st.retrig > 1) flags += "x" + std::to_string(st.retrig);
-            if (st.trig && isMidi(sel) && st.note >= 0) {
-                if (!flags.empty()) flags += " ";
-                flags += noteName(st.note);
-            }
-            if (!flags.empty()) p.text(r.x + 4, r.y + 30, r.w - 8, 18, flags, 11, label, Align::Center, true);
-            if (st.micro != 0) {
-                const int x = r.x + r.w / 2 + st.micro * (r.w / 2 - 6) / 23;
-                p.fill(x - 1, r.y + r.h - 6, 3, 5, st.trig ? Bg : Orange);
-            }
-            if (head) p.fill(r.x, r.y + r.h + 5, r.w, 5, Green);
-        }
-        // Latch info
-        if (ui.latched.empty() && focusStep >= 0 && focusStep < tr.length)
-            p.text(LatchInfo.x, LatchInfo.y, LatchInfo.w + 500, LatchInfo.h,
-                   "PAS " + std::to_string(focusStep + 1) +
-                       " choisi (contour orange) : réglé par la page TRIG · re-clic dessus = le retirer",
-                   12, Orange, Align::Left, true);
-        else if (ui.latched.empty())
-            p.text(LatchInfo.x, LatchInfo.y, LatchInfo.w + 500, LatchInfo.h,
-                   "Clique un pas pour le poser et le régler (page TRIG). Clic droit sur des pas = sélection : les potards de son "
-                   "deviennent des parameter locks.",
-                   12, Muted, Align::Left);
-        else {
+        p.text(ModeInfo.x, ModeInfo.y, ModeInfo.w, ModeInfo.h, modeName(), 12,
+               trkHold || ptnHold ? Blue : (muteMode ? Green : (record ? Red : Muted)), Align::Right, true);
+        paintTrigKeys(p);
+        // selection bar under the keys
+        if (ui.latched.empty()) {
+            const std::string hint =
+                trkHold || ptnHold || muteMode || !gridMode
+                    ? "TRK / PTN / MUTE : clique une touche · REC = revenir aux pas"
+                    : (focusStep >= 0 && focusStep < tr.length ? "PAS " + std::to_string(focusStep + 1) +
+                                                                     " choisi (orange) : page TRIG = ses réglages · re-clic = le retirer · "
+                                                                     "clic droit = maintenir pour les locks"
+                                                               : "Clic = poser un trig · clic droit = maintenir le pas (HOLD) : les "
+                                                                 "potards posent des LOCKS · FUNC + clic = lock sans note");
+            p.text(LatchInfo.x, LatchInfo.y, 1268, LatchInfo.h, hint, 12, focusStep >= 0 ? Orange : Muted, Align::Left, focusStep >= 0);
+        } else {
             int locks = 0;
             for (int s : ui.latched) locks += tr.steps[size_t(s)].lockCount;
-            std::string list;
+            std::string listText;
             for (size_t i = 0; i < ui.latched.size() && i < 8; ++i) {
-                if (i) list += ", ";
-                list += std::to_string(ui.latched[i] + 1);
+                if (i) listText += ", ";
+                listText += std::to_string(ui.latched[i] + 1);
             }
-            if (ui.latched.size() > 8) list += "…";
+            if (ui.latched.size() > 8) listText += "…";
             p.text(LatchInfo.x, LatchInfo.y, LatchInfo.w, LatchInfo.h,
-                   editScene >= 0 ? "Pas " + list + " sélectionnés — les potards écrivent dans la SCÈNE " + std::to_string(editScene + 1)
-                                  : "SÉLECTION : pas " + list + " · " + std::to_string(locks) + " lock(s) → potards = LOCKS",
+                   editScene >= 0 ? "HOLD pas " + listText + " — les potards écrivent dans la SCÈNE " + std::to_string(editScene + 1)
+                                  : "HOLD pas " + listText + " · " + std::to_string(locks) + " lock(s) : les potards posent des LOCKS",
                    13, editScene >= 0 ? Green : Red, Align::Left, true);
             button(p, LatchCopy, "COPIER LES PAS", false, Blue, 12);
             button(p, LatchPaste, "COLLER ICI", false, Blue, 12, !stepClipboard.empty());
             button(p, LatchClear, "EFFACER LOCKS", false, Red, 12);
             button(p, LatchRelease, "RELÂCHER (Échap)", false, Blue, 12);
         }
-        // Tabs
-        const auto names = pageNames();
-        int tabX = MainX;
-        for (int i = 0; i < int(names.size()); ++i) {
-            const int w = tabWidth(names[size_t(i)], i);
-            const Rect r{tabX, TabY, w, TabH};
-            const bool emptyFx =
-                !isMidi(sel) && i >= 3 && i < 3 + InsertSlots && snap->edits[sel].inserts[size_t(i - 3)].effect == InsertEffect::None;
-            button(p, r, names[size_t(i)], ui.page == i, i == 0 ? Yellow : (names[size_t(i)] == "FX COMMUNS" ? Green : Blue), 12, !emptyFx);
-            tabX += w + 6;
-        }
-        if (fxPage()) {
-            const int slot = fxSlot();
-            const auto& insert = snap->edits[sel].inserts[size_t(slot)];
-            const Rect fx{tabX + 10, TabY, FxBypass.x - tabX - 20, TabH};
-            button(p, fx, insert.effect == InsertEffect::None ? "Choisir un effet…" : std::string(insertEffectName(insert.effect)) + " ▾",
-                   false, Blue, 12);
-            button(p, FxBypass, insert.bypass ? "BYPASS" : "ACTIF", !insert.bypass, Green, 12);
-        }
-        if (ui.page == sharedPage(sel)) {
-            p.text(tabX + 10, TabY, FxBypass.x - tabX - 20, TabH, "partagés par toutes les pistes", 11, Muted, Align::Center);
-            button(p, FxBypass, "PING-PONG", snap->sendFx.delayPingPong, Green, 12);
-        }
-        // Knobs
-        const auto list = knobs();
-        for (int i = 0; i < 8; ++i)
-            if (!(ui.page == PageSrc && !isMidi(sel) && i >= 6))
-                drawKnob(p, knobRect(i), list[size_t(i)], dragKnob == i || knobRect(i).in(mouseX, mouseY));
-        if (ui.page == PageSrc && !isMidi(sel)) paintWaveform(p);
-        if (fxPage() && snap->edits[sel].inserts[size_t(fxSlot())].effect == InsertEffect::None) {
-            p.round(MainX, KnobY, MainW, KnobH, 12, Panel);
-            p.roundFrame(MainX, KnobY, MainW, KnobH, 12, Blue, 2);
-            p.text(MainX, KnobY + KnobH / 2 - 40, MainW, 40,
-                   "FX" + std::to_string(fxSlot() + 1) + " est vide : clique ici pour choisir un effet", 22, Blue, Align::Center, true);
-            p.text(MainX, KnobY + KnobH / 2 + 8, MainW, 24,
-                   "Filtres, saturations, compresseurs, delays, lo-fi… (31 effets Airwindows, 4 emplacements par piste)", 13, Muted,
-                   Align::Center);
-        }
-        if (!isMidi(sel) && ui.page == PageFilter)
-            p.text(MainX, KnobY + KnobH + 2, MainW, 16,
-                   "Filtre de la piste : FRÉQUENCE ferme le son, RÉSONANCE le fait siffler, PROFONDEUR (+ ou −) laisse l'enveloppe "
-                   "ATTACK…RELEASE "
-                   "ouvrir ou fermer le filtre à chaque note.",
-                   11, Muted, Align::Left);
-        else if (isMidi(sel) && ui.page == PageNotes)
-            p.text(MainX, KnobY + KnobH + 2, MainW, 16,
-                   "NOTE 2–4 = notes ajoutées à chaque pas (accord, clic = liste d'intervalles, verrouillables par pas). L'ARPÉGIATEUR les "
-                   "joue une "
-                   "par une pendant la longueur du pas.",
-                   11, Muted, Align::Left);
-        else if (ui.page == sharedPage(sel))
-            p.text(MainX, KnobY + KnobH + 2, MainW, 16,
-                   "Les pistes envoient vers ces effets avec ENVOI RÉVERBE / ENVOI DELAY (page AMP, verrouillables par pas et modulables "
-                   "par scène ou LFO). TEMPS suit le tempo.",
-                   11, Muted, Align::Left);
-        else if (ui.page == lfoPage(sel))
-            p.text(MainX, KnobY + KnobH + 2, MainW, 16,
-                   "LFO : FORME et CYCLE (en pas de la piste) · PROFONDEUR ± autour de la valeur · MODE LIBRE / TRIG (repart à chaque "
-                   "trig) / UNE FOIS (enveloppe)",
-                   11, Muted, Align::Left);
-        else if (ui.page == 0 && fieldTargets().empty())
-            p.text(MainX, KnobY + KnobH + 2, MainW, 16,
-                   "Aucun pas choisi : NOTE, VÉLOCITÉ et LONGUEUR règlent les futurs trigs. Clique un pas pour régler sa probabilité, sa "
-                   "condition, son micro-timing, son retrig et son slide.",
-                   11, Muted, Align::Left);
-        else if (ui.page == 0)
-            p.text(MainX, KnobY + KnobH + 2, MainW, 16,
-                   "CONDITION : 1:4 = joue au 1er passage sur 4 · FILL = seulement avec FILL · PRE/NEI = selon le trig précédent / la "
-                   "piste voisine · 1ST = premier passage",
-                   11, Muted, Align::Left);
-        // Macros / scenes
-        button(p, ViewMacros, "MACROS (8 potards)", !sceneView, Blue, 12);
-        button(p, ViewScenes, "SCÈNES + CROSSFADER", sceneView, Green, 12);
-        if (sceneView)
-            paintScenes(p);
-        else {
-            p.text(MainX + 440, MacroY, 768, 28,
-                   "glisser = jouer · clic droit = assigner le dernier potard touché · MIDI Learn pour ton LPD8 / MPK", 11, Muted,
-                   Align::Left);
-            for (int i = 0; i < 8; ++i) {
-                const auto r = macroRect(i);
-                const auto& m = macros[size_t(i)];
-                Knob k;
-                k.kind = 1;
-                k.enabled = m.track >= 0;
-                k.value = m.value;
-                std::string name = m.track >= 0 ? trigParamName(m.param, &snap->edits[size_t(m.track)]) : "";
-                if (name.rfind("ENVOI ", 0) == 0) name = name.substr(6);
-                k.label = "M" + std::to_string(i + 1) + (m.track >= 0 ? " · " + name : "");
-                k.display = m.track >= 0 ? "T" + std::to_string(m.track + 1) + " · " + trigParamDisplay(m.param, m.value) : "non assignée";
-                if (learnMacro == i) { k.display = "LEARN…"; }
-                if (m.midiCc >= 0) k.label += " ·CC" + std::to_string(m.midiCc);
-                Rect small{r.x, r.y, r.w, r.h};
-                drawKnob(p, small, k, dragMacro == i);
-            }
-        }
         if (browserOpen) paintBrowser(p);
-        // Status bar
+        // status bar
         p.fill(0, DesignHeight - 30, DesignWidth, 30, Panel);
         p.line(0, DesignHeight - 30, DesignWidth, DesignHeight - 30, Line);
         p.text(16, DesignHeight - 30, hover.empty() ? 1180 : 640, 30, ui.status, 12, Ink, Align::Left);
-        std::string right = std::string(record ? "REC armé · " : "") + (snap->songPlaying ? "SONG · " : "") +
-                            (host.isPlugin() ? "F = fill · ←/→ pages · ↑/↓ pistes · lecture = transport de Live"
-                                             : "Espace = play/stop · F = fill · ←/→ pages · ↑/↓ pistes");
+        std::string right = host.isPlugin() ? "lecture = transport de Live · Ctrl = FUNC · T = TRK · P = PTN"
+                                            : "Espace = play · Ctrl = FUNC · T = TRK · P = PTN · 1–8 / Q–I = touches de pas";
         if (hover.empty())
             p.text(1000, DesignHeight - 30, 584, 30, right, 11, Muted, Align::Right);
         else
@@ -2463,28 +2764,64 @@ struct TrigUI::Impl {
     }
 
     // ----- input -----
-    int tabAt(int x, int y) const {
-        if (y < TabY || y >= TabY + TabH) return -1;
-        const auto names = pageNames();
-        int tabX = MainX;
-        for (int i = 0; i < int(names.size()); ++i) {
-            const int w = tabWidth(names[size_t(i)], i);
-            if (x >= tabX && x < tabX + w) return i;
-            tabX += w + 6;
-        }
-        return -1;
-    }
-    static int tabWidth(const std::string& name, int index) { return index == 0 ? 92 : (name.size() > 6 ? 150 : 86); }
-    int tabsEnd() const {
-        const auto names = pageNames();
-        int tabX = MainX;
-        for (int i = 0; i < int(names.size()); ++i) tabX += tabWidth(names[size_t(i)], i) + 6;
-        return tabX;
-    }
     int stepAt(int x, int y) const {
+        if (trkHold || ptnHold || muteMode || !gridMode) return -1;
         for (int i = 0; i < 16; ++i)
             if (stepRect(i).in(x, y)) return ui.stepPage * 16 + i;
         return -1;
+    }
+    int trigKeyAt(int x, int y) const {
+        for (int i = 0; i < 16; ++i)
+            if (stepRect(i).in(x, y)) return i;
+        return -1;
+    }
+    // A knob A–H or its cell on the screen.
+    int knobAt(int x, int y) const {
+        for (int i = 0; i < 8; ++i)
+            if (knobRect(i).in(x, y) || cellRect(i).in(x, y)) return i;
+        return -1;
+    }
+    bool knobTitleZone(int i, int x, int y) const {
+        const auto k = knobRect(i), c = cellRect(i);
+        return (k.in(x, y) && y < k.y + 34) || (c.in(x, y) && y < c.y + 24);
+    }
+    // Trig key pressed in TRK / PTN / MUTE / PADS mode (returns true when handled).
+    bool trigKeyFunction(int i, bool right) {
+        if (trkHold) {
+            selectTrack(i);
+            trkHold = false;
+            status("Piste " + std::to_string(i + 1) + " · " + trackName(i) + (right ? "" : "."));
+            if (right) trackMenu(i);
+            return true;
+        }
+        if (ptnHold) {
+            ptnHold = false;
+            if (right)
+                patternMenu(i);
+            else
+                selectPattern(i);
+            return true;
+        }
+        if (muteMode) {
+            if (right)
+                engine.setTrackSolo(i, !snap->sequences[snap->sequence].tracks[size_t(i)].solo);
+            else
+                engine.setTrackMute(i, !snap->sequences[snap->sequence].tracks[size_t(i)].mute);
+            changed();
+            refresh();
+            return true;
+        }
+        if (!gridMode) {
+            if (right) {
+                selectTrack(i);
+                return true;
+            }
+            padDown = i;
+            engine.trigPlayLive(i, -1, track(i).defaultVelocity, true, record && snap->playing);
+            if (record && snap->playing) changed();
+            return true;
+        }
+        return false;
     }
     void mouseDown(int x, int y, int button, int modifiers) {
         refresh();
@@ -2495,49 +2832,157 @@ struct TrigUI::Impl {
         gestureOpen = !right;
         gesturePushed = false;
         gesture = right ? "" : "mouse";
-        if (!right) {
-            if (host.isPlugin() && (HeaderPlay.in(x, y) || HeaderStop.in(x, y) || HeaderClock.in(x, y) || HeaderTempo.in(x, y))) {
+        if (browserOpen) {
+            if (BrowserPanel.in(x, y)) {
+                browserClick(x, y, right);
+                return;
+            }
+            if (KeySounds.in(x, y)) {
+                closeBrowser();
+                return;
+            }
+        }
+        // transport
+        if (KeyPlay.in(x, y) || KeyStop.in(x, y) || KeyClock.in(x, y)) {
+            if (host.isPlugin()) {
                 status("Dans Ableton, la lecture et le tempo suivent Live : lance la lecture dans Live.");
                 return;
             }
-            if (HeaderPlay.in(x, y)) {
-                togglePlay();
-                return;
-            }
-            if (HeaderStop.in(x, y)) {
-                stop();
-                return;
-            }
-            if (HeaderRec.in(x, y)) {
-                record = !record;
-                status(record ? "REC armé : joue avec ton clavier MIDI ou les numéros de piste pendant la lecture." : "REC désarmé.");
-                return;
-            }
-            if (HeaderFill.in(x, y)) {
-                fillMouse = true;
-                engine.setFill(true);
-                return;
-            }
-            if (HeaderClock.in(x, y)) {
+            if (KeyPlay.in(x, y)) togglePlay();
+            if (KeyStop.in(x, y)) stop();
+            if (KeyClock.in(x, y)) {
                 engine.setMidiClockOut(!snap->midiClockOut);
                 refresh();
                 status(snap->midiClockOut ? "Horloge MIDI envoyée : dans Ableton, active Sync sur l'entrée loopMIDI."
                                           : "Horloge MIDI coupée.");
+            }
+            return;
+        }
+        if (KeyRec.in(x, y)) {
+            if (func(modifiers)) {
+                record = !record;
+                funcLatch = false;
+                status(record ? "LIVE REC : ce que tu joues (touches en mode PADS, clavier MIDI) s'enregistre pendant la lecture."
+                              : "LIVE REC coupé.");
                 return;
             }
-            if (HeaderMidiOut.in(x, y)) {
-                deviceMenu(host.midiOutputs(), host.midiOutput(), "Aucune sortie MIDI", [&](int i) { host.selectMidiOutput(i); });
+            gridMode = !gridMode;
+            trkHold = ptnHold = muteMode = false;
+            status(gridMode ? "GRID : les touches posent les trigs."
+                            : "PADS : les touches jouent les pistes 1–16 (REC pour revenir aux pas).");
+            return;
+        }
+        if (KeyLive.in(x, y)) {
+            record = !record;
+            status(record ? "LIVE REC : ce que tu joues (touches en mode PADS, clavier MIDI) s'enregistre pendant la lecture."
+                          : "LIVE REC coupé.");
+            return;
+        }
+        if (KeyFill.in(x, y)) {
+            fillMouse = true;
+            engine.setFill(true);
+            return;
+        }
+        // function keys
+        if (KeyTrk.in(x, y)) {
+            if (right) {
+                trackMenu(sel);
                 return;
             }
-            if (HeaderFile.in(x, y)) {
-                fileMenu();
+            trkHold = !trkHold;
+            ptnHold = muteMode = false;
+            status(trkHold ? "TRK : clique une touche de pas pour choisir la piste (clic droit = menu de la piste)." : "");
+            return;
+        }
+        if (KeyPtn.in(x, y)) {
+            if (right) {
+                patternMenu(snap->sequence);
                 return;
             }
-            if (HeaderSettings.in(x, y)) {
-                settingsMenu();
-                return;
-            }
+            ptnHold = !ptnHold;
+            trkHold = muteMode = false;
+            status(ptnHold
+                       ? "PTN : clique une touche pour changer de pattern (en fin de boucle si ça joue) · clic droit = copier / effacer."
+                       : "");
+            return;
+        }
+        if (KeyMute.in(x, y) || (KeyPtn.in(x, y) && func(modifiers))) {
+            muteMode = !muteMode;
+            trkHold = ptnHold = false;
+            status(muteMode ? "MUTE : vert = la piste joue · clic = muet · clic droit = solo." : "");
+            return;
+        }
+        if (KeyFunc.in(x, y)) {
+            funcLatch = !funcLatch;
+            status(funcLatch ? "FUNC : la prochaine touche fait sa fonction secondaire (FLTR = delay, AMP = réverbe, clic sur un pas = "
+                               "lock sans note)."
+                             : "");
+            return;
+        }
+        if (KeyPerf.in(x, y)) {
+            sceneView = !sceneView;
+            status(sceneView ? "PERF : scènes et crossfader à l'écran, les potards A–H deviennent les macros M1–M8." : "");
+            return;
+        }
+        if (KeySounds.in(x, y)) {
+            openBrowser();
+            return;
+        }
+        if (KeyFile.in(x, y)) {
+            fileMenu();
+            return;
+        }
+        if (KeyKit.in(x, y)) {
+            kitMenu();
+            return;
+        }
+        if (KeySong.in(x, y)) {
+            songMenu();
+            return;
+        }
+        if (KeySettings.in(x, y)) {
+            settingsMenu();
+            return;
+        }
+        if (KeyGenerate.in(x, y)) {
+            generateMenu();
+            return;
+        }
+        if (KeyPatternMenu.in(x, y)) {
+            patternMenu(snap->sequence);
+            return;
+        }
+        if (KeyMidiOut.in(x, y)) {
+            deviceMenu(host.midiOutputs(), host.midiOutput(), "Aucune sortie MIDI", [&](int i) { host.selectMidiOutput(i); });
+            return;
+        }
+        if (PadUp.in(x, y)) {
+            arrow(KeyUp);
+            return;
+        }
+        if (PadDown.in(x, y)) {
+            arrow(KeyDown);
+            return;
+        }
+        if (PadLeft.in(x, y)) {
+            arrow(KeyLeft);
+            return;
+        }
+        if (PadRight.in(x, y)) {
+            arrow(KeyRight);
+            return;
+        }
+        // screen header
+        if (ScreenTrack.in(x, y)) {
+            trackMenu(sel);
+            return;
+        }
+        if (!right) {
             if (HeaderTempo.in(x, y)) {
+                if (host.isPlugin()) {
+                    status("Dans Ableton, le tempo suit Live.");
+                    return;
+                }
                 dragHeader = 0;
                 dragStart = snap->tempo;
                 dragStartY = y;
@@ -2562,69 +3007,14 @@ struct TrigUI::Impl {
                 return;
             }
         }
-        for (int i = 0; i < 16; ++i)
-            if (patternRect(i).in(x, y)) {
-                if (right)
-                    patternMenu(i);
-                else
-                    selectPattern(i);
+        // page keys
+        for (int i = 0; i < 6; ++i)
+            if (pageKey(i).in(x, y)) {
+                pressPageKey(i, func(modifiers));
                 return;
             }
-        if (PatternSong.in(x, y)) {
-            songMenu();
-            return;
-        }
-        if (PatternKit.in(x, y)) {
-            kitMenu();
-            return;
-        }
-        if (PatternMenu.in(x, y)) {
-            patternMenu(snap->sequence);
-            return;
-        }
-        if (PatternSounds.in(x, y)) {
-            if (browserOpen)
-                closeBrowser();
-            else
-                openBrowser();
-            return;
-        }
-        if (browserOpen && BrowserPanel.in(x, y)) {
-            browserClick(x, y, right);
-            return;
-        }
-        for (int t = 0; t < TrigTracks; ++t) {
-            if (!trackRect(t).in(x, y)) continue;
-            if (right) {
-                trackMenu(t);
-                return;
-            }
-            if (trackMute(t).in(x, y)) {
-                engine.setTrackMute(t, !snap->sequences[snap->sequence].tracks[t].mute);
-                changed();
-                refresh();
-                return;
-            }
-            if (trackSolo(t).in(x, y)) {
-                engine.setTrackSolo(t, !snap->sequences[snap->sequence].tracks[t].solo);
-                changed();
-                refresh();
-                return;
-            }
-            selectTrack(t);
-            if (trackPlay(t).in(x, y)) {
-                engine.trigPlayLive(t, -1, track(t).defaultVelocity, true, record && snap->playing);
-                engine.trigPlayLive(t, -1, 0, false, false);
-                if (record && snap->playing) changed();
-            }
-            refresh();
-            return;
-        }
-        if (TrackType.in(x, y)) {
-            setType(sel, x < TrackType.x + TrackType.w / 2 ? TrigTrackType::Audio : TrigTrackType::Midi);
-            return;
-        }
-        if (TrackLength.in(x, y)) {
+        // track settings
+        if (trackBox(0).in(x, y)) {
             if (right)
                 lengthMenu();
             else {
@@ -2636,37 +3026,45 @@ struct TrigUI::Impl {
             }
             return;
         }
-        if (TrackSpeed.in(x, y)) {
+        if (trackBox(1).in(x, y)) {
             speedMenu();
             return;
         }
-        if (isMidi(sel) && TrackChannel.in(x, y)) {
-            channelMenu(sel);
+        if (trackBox(2).in(x, y)) {
+            setType(sel, x < trackBox(2).x + trackBox(2).w / 2 ? TrigTrackType::Audio : TrigTrackType::Midi);
             return;
         }
-        if (!isMidi(sel) && TrackSample.in(x, y)) {
-            loadSample(sel);
+        if (trackBox(3).in(x, y)) {
+            if (isMidi(sel))
+                channelMenu(sel);
+            else
+                loadSample(sel);
             return;
         }
-        if (TrackCopy.in(x, y)) {
+        if (trackSmall(0).in(x, y)) {
             trackClipboard = std::make_unique<TrigTrack>(current());
             status("Piste copiée.");
             return;
         }
-        if (TrackPaste.in(x, y) && trackClipboard) {
+        if (trackSmall(1).in(x, y) && trackClipboard) {
             engine.trigSetTrack(sel, *trackClipboard);
             changed();
             refresh();
             status("Piste collée.");
             return;
         }
-        if (TrackClear.in(x, y)) {
+        if (trackSmall(2).in(x, y)) {
             engine.trigClearTrack(sel);
             ui.latched.clear();
             focusStep = -1;
             changed();
             refresh();
             status("Pas de la piste effacés.");
+            return;
+        }
+        // page LEDs
+        if (KeyPage.in(x, y)) {
+            ui.stepPage = pages() > 0 ? (ui.stepPage + 1) % pages() : 0;
             return;
         }
         for (int page = 0; page < 4; ++page)
@@ -2690,14 +3088,17 @@ struct TrigUI::Impl {
             pastePage();
             return;
         }
-        if (Generate.in(x, y)) {
-            generateMenu();
-            return;
-        }
+        // trig keys
+        const int keyIndex = trigKeyAt(x, y);
+        if (keyIndex >= 0 && trigKeyFunction(keyIndex, right)) return;
         const int step = stepAt(x, y);
         if (step >= 0) {
-            if (step >= current().length) return;
-            if (right || (modifiers & ModShift)) {
+            if (step >= current().length) {
+                extendMenu(step / 16);
+                return;
+            }
+            if (right || (modifiers & ModShift) || func(modifiers)) {
+                funcLatch = false;
                 toggleLatch(step);
                 return;
             }
@@ -2713,13 +3114,10 @@ struct TrigUI::Impl {
                 pressPending = false;
                 changed();
                 refresh();
-                if (ui.latched.empty())
-                    status("Pas " + std::to_string(step + 1) + " posé et choisi : règle-le sur la page TRIG. Re-clic = retirer.");
             } else if (focusStep != step && ui.latched.empty()) {
                 focusStep = step;
                 paintStep = -1;
                 pressPending = false;
-                status("Pas " + std::to_string(step + 1) + " choisi : règle-le sur la page TRIG. Re-clic = retirer.");
             } else {
                 paintStep = step;
                 paintValue = false;
@@ -2727,44 +3125,79 @@ struct TrigUI::Impl {
             }
             return;
         }
-        if (!ui.latched.empty() && LatchClear.in(x, y)) {
-            clearLatchedLocks();
+        if (!ui.latched.empty()) {
+            if (LatchClear.in(x, y)) {
+                clearLatchedLocks();
+                return;
+            }
+            if (LatchCopy.in(x, y)) {
+                copySteps();
+                return;
+            }
+            if (LatchPaste.in(x, y)) {
+                pasteSteps();
+                return;
+            }
+            if (LatchRelease.in(x, y)) {
+                ui.latched.clear();
+                status("Sélection relâchée.");
+                return;
+            }
+        }
+        // PERF view: scenes, crossfader, macros
+        if (sceneView) {
+            for (int i = 0; i < TrigScenes; ++i)
+                if (sceneRect(i).in(x, y)) {
+                    if (right)
+                        sceneMenu(i);
+                    else {
+                        editScene = editScene == i ? -1 : i;
+                        status(editScene >= 0 ? "Scène " + std::to_string(i + 1) +
+                                                    " en édition : quitte PERF et tourne les potards de n'importe quelle piste."
+                                              : "Édition de scène terminée.");
+                    }
+                    return;
+                }
+            const Rect grab{Crossfader.x - 20, Crossfader.y, Crossfader.w + 40, Crossfader.h};
+            if (grab.in(x, y)) {
+                if (right) {
+                    learnFader = true;
+                    status("MIDI Learn du crossfader : tourne un potard de ton contrôleur.");
+                } else {
+                    dragFader = true;
+                    setFader(double(x - Crossfader.x) / Crossfader.w);
+                }
+                return;
+            }
+            const int m = knobAt(x, y);
+            if (m >= 0) {
+                if (right)
+                    macroMenu(m);
+                else {
+                    dragMacro = m;
+                    dragStart = macros[size_t(m)].value;
+                    dragStartY = y;
+                    dragStartX = x;
+                    dragMoved = false;
+                }
+            }
             return;
         }
-        if (!ui.latched.empty() && LatchCopy.in(x, y)) {
-            copySteps();
-            return;
-        }
-        if (!ui.latched.empty() && LatchPaste.in(x, y)) {
-            pasteSteps();
-            return;
-        }
-        if (!ui.latched.empty() && LatchRelease.in(x, y)) {
-            ui.latched.clear();
-            status("Sélection relâchée.");
-            return;
-        }
-        const int tab = tabAt(x, y);
-        if (tab >= 0) {
-            const bool again = tab == ui.page;
-            ui.page = tab;
-            if (again && fxPage()) effectMenu(fxSlot()); // click on the active FX tab: change its effect
-            return;
-        }
+        // screen: effect selection, bypass, ping-pong
         if (fxPage()) {
             const int slot = fxSlot();
-            if (FxBypass.in(x, y)) {
-                engine.setInsertBypass(sel, slot, !snap->edits[sel].inserts[size_t(slot)].bypass);
+            if (ScreenAction.in(x, y) && snap->edits[size_t(sel)].inserts[size_t(slot)].effect != InsertEffect::None) {
+                engine.setInsertBypass(sel, slot, !snap->edits[size_t(sel)].inserts[size_t(slot)].bypass);
                 changed();
                 refresh();
                 return;
             }
-            if (y >= TabY && y < TabY + TabH && x >= tabsEnd() && x < FxBypass.x) {
+            if (ScreenSub.in(x, y) || (Graph.in(x, y) && snap->edits[size_t(sel)].inserts[size_t(slot)].effect == InsertEffect::None)) {
                 effectMenu(slot);
                 return;
             }
         }
-        if (ui.page == sharedPage(sel) && FxBypass.in(x, y)) {
+        if (ui.page == sharedPage(sel) && ScreenAction.in(x, y)) {
             SendFx fx = snap->sendFx;
             fx.delayPingPong = !fx.delayPingPong;
             engine.setSendFx(fx);
@@ -2773,14 +3206,9 @@ struct TrigUI::Impl {
             status(fx.delayPingPong ? "Delay en ping-pong (gauche / droite)." : "Delay stéréo normal.");
             return;
         }
-        if (fxPage() && snap->edits[sel].inserts[size_t(fxSlot())].effect == InsertEffect::None && y >= KnobY && y < KnobY + KnobH &&
-            x >= MainX && x < MainX + MainW) {
-            effectMenu(fxSlot());
-            return;
-        }
-        for (int i = 0; i < 8; ++i) {
-            const auto r = knobRect(i);
-            if (!r.in(x, y)) continue;
+        // knobs A–H (or their cells on the screen)
+        const int i = knobAt(x, y);
+        if (i >= 0) {
             const auto list = knobs();
             const auto& k = list[size_t(i)];
             if (!k.kind || !k.enabled) return;
@@ -2803,7 +3231,7 @@ struct TrigUI::Impl {
                 } else if (k.kind == 1) {
                     lastParam = k.id;
                     lastTrack = sel;
-                    status("Potard mémorisé : clic droit sur une macro pour l'y assigner.");
+                    status("Potard mémorisé : PERF puis clic droit sur une macro pour l'y assigner.");
                 }
                 return;
             }
@@ -2827,58 +3255,26 @@ struct TrigUI::Impl {
             }
             return;
         }
-        if (ViewMacros.in(x, y)) {
-            sceneView = false;
-            return;
-        }
-        if (ViewScenes.in(x, y)) {
-            sceneView = true;
-            return;
-        }
-        if (sceneView) {
-            for (int i = 0; i < TrigScenes; ++i)
-                if (sceneRect(i).in(x, y)) {
-                    if (right)
-                        sceneMenu(i);
-                    else {
-                        editScene = editScene == i ? -1 : i;
-                        status(editScene >= 0
-                                   ? "Scène " + std::to_string(i + 1) + " en édition : tourne les potards de n'importe quelle piste."
-                                   : "Édition de scène terminée.");
-                    }
-                    return;
-                }
-            const Rect grab{Crossfader.x - 20, Crossfader.y, Crossfader.w + 40, Crossfader.h};
-            if (grab.in(x, y)) {
-                if (right) {
-                    learnFader = true;
-                    status("MIDI Learn du crossfader : tourne un potard de ton contrôleur.");
-                } else {
-                    dragFader = true;
-                    setFader(double(x - Crossfader.x) / Crossfader.w);
-                }
-                return;
+    }
+    // Arrow keys: with a step held / chosen → micro-timing (◀ ▶) and retrig (▲ ▼), like holding a trig key.
+    void arrow(int code) {
+        const auto targets = !ui.latched.empty() ? ui.latched : (pressStep >= 0 ? std::vector<int>{pressStep} : fieldTargets());
+        if (!targets.empty() && gridMode && !trkHold && !ptnHold && !muteMode) {
+            const TrigStep& st = current().steps[size_t(targets.front())];
+            if (code == KeyLeft || code == KeyRight) {
+                setField(Field::Micro, st.micro + (code == KeyRight ? 1 : -1));
+                status("Micro-timing : " + std::to_string(int(current().steps[size_t(targets.front())].micro)) + "/24 de pas.");
+            } else {
+                setField(Field::Retrig, st.retrig + (code == KeyUp ? 1 : -1));
+                status("Retrig : x" + std::to_string(int(current().steps[size_t(targets.front())].retrig)) + ".");
             }
+            pressPending = false;
             return;
         }
-        for (int i = 0; i < 8; ++i) {
-            const auto r = macroRect(i);
-            if (!r.in(x, y)) continue;
-            if (right)
-                macroMenu(i);
-            else {
-                dragMacro = i;
-                dragStart = macros[size_t(i)].value;
-                dragStartY = y;
-                dragStartX = x;
-                dragMoved = false;
-            }
-            return;
-        }
-        if (!right && modifiers == 0 && !ui.latched.empty() && y > StepY + StepH && y < TabY) {
-            ui.latched.clear();
-            status("Sélection relâchée.");
-        }
+        if (code == KeyLeft) ui.stepPage = std::max(0, ui.stepPage - 1);
+        if (code == KeyRight) ui.stepPage = std::min(pages() - 1, ui.stepPage + 1);
+        if (code == KeyUp) selectTrack(ui.selectedTrack - 1);
+        if (code == KeyDown) selectTrack(ui.selectedTrack + 1);
     }
     void mouseMove(int x, int y, int modifiers) {
         mouseX = x;
@@ -2954,6 +3350,10 @@ struct TrigUI::Impl {
         refresh();
     }
     void mouseUp() {
+        if (padDown >= 0) {
+            engine.trigPlayLive(padDown, -1, 0, false, false);
+            padDown = -1;
+        }
         if (pressPending) {
             refresh();
             applyPress();
@@ -2999,10 +3399,6 @@ struct TrigUI::Impl {
             browserScroll = std::clamp(browserScroll - delta * 3, 0, std::max(0, int(browserFiles.size()) - BrowserRows));
             return;
         }
-        if (sceneView && Rect{Crossfader.x - 20, Crossfader.y, Crossfader.w + 40, Crossfader.h}.in(x, y)) {
-            setFader(snap->crossfader + delta * (fine ? .01 : .05));
-            return;
-        }
         if (HeaderTempo.in(x, y)) {
             if (!host.isPlugin()) {
                 engine.setTempo(snap->tempo + delta * (fine ? .1 : 1.));
@@ -3020,16 +3416,27 @@ struct TrigUI::Impl {
             changed();
             return;
         }
-        if (TrackLength.in(x, y)) {
+        if (trackBox(0).in(x, y)) {
             setTrackLength(current().length + delta);
             return;
         }
-        for (int i = 0; i < 8; ++i) {
-            const auto r = knobRect(i);
-            if (!r.in(x, y)) continue;
+        if (sceneView) {
+            if (Rect{Crossfader.x - 20, Crossfader.y, Crossfader.w + 40, Crossfader.h}.in(x, y)) {
+                setFader(snap->crossfader + delta * (fine ? .01 : .05));
+                return;
+            }
+            const int m = knobAt(x, y);
+            if (m >= 0) {
+                setMacro(m, macros[size_t(m)].value + delta / (fine ? 400. : 100.));
+                saveSettings();
+            }
+            return;
+        }
+        const int i = knobAt(x, y);
+        if (i >= 0) {
             const auto list = knobs();
             const auto& k = list[size_t(i)];
-            if (k.ccSlot >= 0 && y < r.y + 34) {
+            if (k.ccSlot >= 0 && knobTitleZone(i, x, y)) {
                 TrigTrack config = current();
                 config.ccNumber[size_t(k.ccSlot)] =
                     uint8_t(std::clamp(int(config.ccNumber[size_t(k.ccSlot)]) + delta, 0, int(TrigCcAftertouch)));
@@ -3043,30 +3450,11 @@ struct TrigUI::Impl {
             knobDelta(i, delta * (fine ? .25 : 1.));
             return;
         }
-        for (int i = 0; i < 8; ++i)
-            if (macroRect(i).in(x, y)) {
-                setMacro(i, macros[size_t(i)].value + delta / (fine ? 400. : 100.));
-                saveSettings();
-                return;
-            }
-        if (y >= StepY && y < StepY + StepH) {
+        if (y >= StepY && y < StepY + StepH && gridMode && !trkHold && !ptnHold && !muteMode) {
             ui.stepPage = std::clamp(ui.stepPage - delta, 0, pages() - 1);
             return;
         }
-        for (int t = 0; t < TrigTracks; ++t)
-            if (trackLevel(t).in(x, y) && !isMidi(t)) {
-                double gain = snap->edits[size_t(t)].gain;
-                gain = gain <= .001 ? (delta > 0 ? .0316 : 0.) : gain * std::pow(10., delta * (fine ? .25 : 1.) / 20.);
-                if (gain < .0316 && delta < 0) gain = 0;
-                engine.setPadLevel(t, gain);
-                changed();
-                refresh();
-                char text[32];
-                std::snprintf(text, sizeof(text), "%+.1f dB", gain > 0 ? 20 * std::log10(gain) : -99.);
-                status("Niveau de la piste " + std::to_string(t + 1) + " : " + (gain <= 0 ? std::string("-∞") : std::string(text)));
-                return;
-            }
-        if (x < MainX && y >= TrackY) selectTrack(ui.selectedTrack - delta);
+        if (Screen.in(x, y)) selectTrack(ui.selectedTrack - delta);
     }
     // Hold a step and turn the wheel: locks the last touched parameter on that step.
     void wheelLock(int delta, bool fine) {
@@ -3177,16 +3565,12 @@ struct TrigUI::Impl {
             return;
         status("Valeur par défaut (double-clic).");
     }
-    void paintWaveform(Painter& p) {
+    void paintWaveform(Painter& p, const Rect& area) {
         const int sel = ui.selectedTrack;
-        const Rect r{knobRect(6).x, KnobY, KnobW * 2 - 6, KnobH};
-        p.round(r.x, r.y, r.w, r.h, 10, Panel);
-        p.roundFrame(r.x, r.y, r.w, r.h, 10, Line);
-        p.text(r.x + 10, r.y + 8, r.w - 20, 18, "FORME D'ONDE · START / END", 11, Muted, Align::Left, true);
         const auto& wave = snap->waveforms[size_t(sel)];
-        const Rect area{r.x + 10, r.y + 32, r.w - 20, r.h - 60};
         if (wave.empty()) {
-            p.text(area.x, area.y, area.w, area.h, "Pas de sample : glisse un WAV sur la piste", 12, Dim, Align::Center);
+            p.text(area.x, area.y, area.w, area.h, "Pas de sample : SAMPLE ▾ (à droite) ou glisse un WAV sur la fenêtre", 13, ScreenDim,
+                   Align::Center);
             return;
         }
         double start = snap->edits[size_t(sel)].start, end = snap->edits[size_t(sel)].end;
@@ -3197,48 +3581,55 @@ struct TrigUI::Impl {
         }
         float top = 1e-6f;
         for (float v : wave) top = std::max(top, v);
-        const int mid = area.y + area.h / 2;
-        for (int x = 0; x < area.w; ++x) {
-            const size_t index = std::min(wave.size() - 1, size_t(x) * wave.size() / size_t(area.w));
-            const double pos = double(x) / area.w;
-            const int h = std::max(1, int(wave[index] / top * (area.h / 2 - 2)));
-            p.fill(area.x + x, mid - h, 1, 2 * h, pos >= std::min(start, end) && pos <= std::max(start, end) ? Blue : Dim);
+        const Rect r{area.x, area.y + 22, area.w, area.h - 22};
+        const int mid = r.y + r.h / 2;
+        for (int x = 0; x < r.w; ++x) {
+            const size_t index = std::min(wave.size() - 1, size_t(x) * wave.size() / size_t(r.w));
+            const double pos = double(x) / r.w;
+            const int h = std::max(1, int(wave[index] / top * (r.h / 2 - 2)));
+            p.fill(r.x + x, mid - h, 1, 2 * h, pos >= std::min(start, end) && pos <= std::max(start, end) ? Blue : ScreenLine);
         }
-        const int sx = area.x + int(std::clamp(start, 0., 1.) * area.w), ex = area.x + int(std::clamp(end, 0., 1.) * area.w);
-        // Slices: START locks of the track's steps (after DÉCOUPER / chop).
+        const int sx = r.x + int(std::clamp(start, 0., 1.) * r.w), ex = r.x + int(std::clamp(end, 0., 1.) * r.w);
         for (int step = 0; step < current().length; ++step) {
             const auto& st = current().steps[size_t(step)];
             const int at = st.findLock(TrigStart);
             if (at < 0) continue;
-            const int x = area.x + int(st.locks[size_t(at)].value / double(TrigLockResolution) * area.w);
-            p.fill(x, area.y, 1, area.h, Orange);
+            p.fill(r.x + int(st.locks[size_t(at)].value / double(TrigLockResolution) * r.w), r.y, 1, r.h, Orange);
         }
-        p.fill(sx - 1, area.y, 2, area.h, Green);
-        p.fill(ex - 1, area.y, 2, area.h, Red);
-        char text[64];
-        std::snprintf(text, sizeof(text), "%.2f s · START %d %% · END %d %%", snap->durations[size_t(sel)], int(std::lround(start * 100)),
-                      int(std::lround(end * 100)));
-        p.text(r.x + 10, r.y + r.h - 26, r.w - 20, 18, text, 11, Muted, Align::Left);
+        p.fill(sx - 1, r.y, 2, r.h, Green);
+        p.fill(ex - 1, r.y, 2, r.h, Red);
+        char text[96];
+        std::snprintf(text, sizeof(text), "%s · %.2f s · START %d %% · END %d %%", trackName(sel).c_str(), snap->durations[size_t(sel)],
+                      int(std::lround(start * 100)), int(std::lround(end * 100)));
+        p.text(area.x, area.y, area.w, 18, text, 12, ScreenInk, Align::Left, true);
     }
     std::string helpAt(int x, int y) const {
         if (browserOpen && BrowserPanel.in(x, y)) return "";
-        if (stepAt(x, y) >= 0)
-            return "Clic = trig · glisser = peindre · maintenir + molette = lock du dernier potard · clic droit = sélection pour locks";
-        for (int i = 0; i < 8; ++i)
-            if (knobRect(i).in(x, y) && y >= KnobY && y < KnobY + KnobH)
-                return "Glisser ou molette (Maj = fin) · double-clic = valeur par défaut / retirer le lock · clic droit = retirer";
-        for (int t = 0; t < TrigTracks; ++t) {
-            if (trackLevel(t).in(x, y) && !isMidi(t)) return "Molette = niveau de la piste";
-            if (trackMute(t).in(x, y)) return "Mute";
-            if (trackSolo(t).in(x, y)) return "Solo";
-            if (trackPlay(t).in(x, y)) return "Jouer la piste (enregistré si REC)";
-            if (trackRect(t).in(x, y)) return "Clic = choisir · clic droit = menu de la piste · molette = changer de piste";
+        if (trigKeyAt(x, y) >= 0) {
+            if (trkHold) return "Clic = choisir cette piste · clic droit = menu de la piste";
+            if (ptnHold) return "Clic = pattern (en fin de boucle) · clic droit = copier / coller / effacer";
+            if (muteMode) return "Clic = muet / actif · clic droit = solo";
+            if (!gridMode) return "Clic = jouer la piste (enregistré si LIVE REC) · clic droit = la choisir";
+            return "Clic = trig · re-clic = retirer · clic droit = HOLD (les potards posent des locks) · maintenir + molette = lock · FUNC "
+                   "+ clic = lock sans note";
         }
-        if (tabAt(x, y) >= 0) return "Pages de potards (F1–F8)";
-        if (HeaderTempo.in(x, y) || HeaderSwing.in(x, y) || HeaderMaster.in(x, y)) return "Glisser verticalement ou molette";
-        if (HeaderFill.in(x, y)) return "Maintenir (ou touche F) : joue les trigs FILL";
-        for (int i = 0; i < 16; ++i)
-            if (patternRect(i).in(x, y)) return "Clic = pattern suivant (en fin de boucle) · clic droit = copier / coller / effacer";
+        if (knobAt(x, y) >= 0)
+            return sceneView ? "Macro : glisser ou molette · clic droit = assigner le dernier potard touché / MIDI Learn"
+                             : "Glisser (haut / droite) ou molette, Maj = fin · double-clic = défaut / retirer le lock · clic = liste pour "
+                               "certains";
+        if (KeyTrk.in(x, y)) return "TRK puis une touche de pas = choisir la piste · clic droit = menu de la piste";
+        if (KeyPtn.in(x, y)) return "PTN puis une touche de pas = choisir le pattern";
+        if (KeyMute.in(x, y)) return "Mode MUTE : les touches de pas montrent quelles pistes jouent";
+        if (KeyFunc.in(x, y)) return "FUNC (ou Ctrl) : fonctions secondaires en orange";
+        if (KeyPerf.in(x, y)) return "PERF : scènes, crossfader, et les potards A–H deviennent les 8 macros";
+        if (KeyRec.in(x, y)) return "REC = GRID (poser les pas) ↔ PADS (jouer les pistes) · FUNC + REC = LIVE REC";
+        for (int i = 0; i < 6; ++i)
+            if (pageKey(i).in(x, y))
+                return "Pages de potards (F1–F6) · FUNC + FLTR = delay, FUNC + AMP = réverbe · re-clic sur FX = emplacement suivant";
+        if (HeaderTempo.in(x, y) || HeaderSwing.in(x, y) || HeaderMaster.in(x, y)) return "Clic = liste · glisser ou molette";
+        if (ScreenTrack.in(x, y)) return "Menu de la piste : charger, type, canal, sortie, copier…";
+        if (KeyFill.in(x, y)) return "Maintenir (ou touche F) : joue les trigs FILL";
+        if (KeyPage.in(x, y)) return "Page de pas suivante (une piste peut faire 64 pas)";
         return "";
     }
     void key(int code, bool down, int modifiers) {
@@ -3249,6 +3640,49 @@ struct TrigUI::Impl {
             fillKey = down;
             engine.setFill(down || fillMouse);
             return;
+        }
+        // T / P held = TRK / PTN held, like on the machine.
+        if (code == 'T' || code == 'P') {
+            if (!(modifiers & ModControl)) {
+                (code == 'T' ? trkHold : ptnHold) = down;
+                if (down) (code == 'T' ? ptnHold : trkHold) = false;
+                return;
+            }
+        }
+        // 1–8 and Q–I: the 16 trig keys.
+        {
+            static const char row[] = "12345678QWEYUI";
+            const std::string top = "12345678", bottom = "QWERTYUI";
+            int index = -1;
+            const auto a = top.find(char(code)), b = bottom.find(char(code));
+            if (a != std::string::npos) index = int(a);
+            if (b != std::string::npos && !(modifiers & ModControl)) index = 8 + int(b);
+            (void)row;
+            if (index >= 0 && !(modifiers & ModControl)) {
+                if (!down) {
+                    if (padDown == index) {
+                        engine.trigPlayLive(index, -1, 0, false, false);
+                        padDown = -1;
+                    }
+                    return;
+                }
+                if (trigKeyFunction(index, false)) return;
+                const int step = ui.stepPage * 16 + index;
+                if (step >= current().length) return;
+                if (modifiers & ModShift)
+                    toggleLatch(step);
+                else {
+                    const bool has = current().steps[size_t(step)].trig;
+                    if (!has || focusStep == step) {
+                        engine.trigToggle(ui.selectedTrack, step);
+                        focusStep = has ? -1 : step;
+                    } else
+                        focusStep = step;
+                    changed();
+                    refresh();
+                }
+                return;
+            }
         }
         if (!down) return;
         if (modifiers & ModControl) {
@@ -3270,6 +3704,11 @@ struct TrigUI::Impl {
             }
             if (code == 'Y') {
                 undo(true);
+                return;
+            }
+            if (code == 'R') {
+                record = !record;
+                status(record ? "LIVE REC armé." : "LIVE REC coupé.");
                 return;
             }
             if (code == 'C') {
@@ -3304,6 +3743,7 @@ struct TrigUI::Impl {
             }
             ui.latched.clear();
             focusStep = -1;
+            trkHold = ptnHold = muteMode = funcLatch = false;
             if (editScene >= 0) {
                 editScene = -1;
                 status("Édition de scène terminée.");
@@ -3312,16 +3752,16 @@ struct TrigUI::Impl {
             break;
         case KeyDelete:
         case KeyBack: clearLatchedLocks(); break;
-        case KeyLeft: ui.stepPage = std::max(0, ui.stepPage - 1); break;
-        case KeyRight: ui.stepPage = std::min(pages() - 1, ui.stepPage + 1); break;
-        case KeyUp: selectTrack(ui.selectedTrack - 1); break;
-        case KeyDown: selectTrack(ui.selectedTrack + 1); break;
-        case 'R':
-            record = !record;
-            status(record ? "REC armé." : "REC désarmé.");
+        case KeyLeft:
+        case KeyRight:
+        case KeyUp:
+        case KeyDown: arrow(code); break;
+        case 'M':
+            muteMode = !muteMode;
+            trkHold = ptnHold = false;
             break;
         default:
-            if (code >= KeyF1 && code < KeyF1 + 8) ui.page = std::min(code - KeyF1, int(pageNames().size()) - 1);
+            if (code >= KeyF1 && code < KeyF1 + 6) pressPageKey(code - KeyF1, (modifiers & ModShift) != 0);
             break;
         }
     }
@@ -3431,16 +3871,7 @@ void TrigUI::mouseDown(int x, int y, int b, int m) {
 void TrigUI::mouseMove(int x, int y, int m) {
     const bool dragging = impl->dragKnob >= 0 || impl->dragMacro >= 0 || impl->dragHeader >= 0 || impl->dragFader || impl->paintStep >= 0;
     if (dragging) impl->repaintFlag = true;
-    int before = -1, after = -1;
-    for (int i = 0; i < 8; ++i) {
-        if (knobRect(i).in(impl->mouseX, impl->mouseY)) before = i;
-        if (knobRect(i).in(x, y)) after = i;
-    }
-    for (int t = 0; t < lab::TrigTracks; ++t) {
-        if (trackLevel(t).in(impl->mouseX, impl->mouseY)) before = 100 + t;
-        if (trackLevel(t).in(x, y)) after = 100 + t;
-    }
-    if (before != after) impl->repaintFlag = true;
+    if (impl->knobAt(impl->mouseX, impl->mouseY) != impl->knobAt(x, y)) impl->repaintFlag = true;
     impl->mouseMove(x, y, m);
 }
 void TrigUI::mouseUp(int, int, int) {
@@ -3476,12 +3907,14 @@ void TrigUI::dropFile(int x, int y, const std::string& path) {
     impl->repaintFlag = true;
     impl->refresh();
     int target = selectedTrack;
-    for (int t = 0; t < TrigTracks; ++t)
-        if (trackRect(t).in(x, y)) target = t;
+    if (impl->trkHold || !impl->gridMode || impl->muteMode) {
+        const int key = impl->trigKeyAt(x, y);
+        if (key >= 0) target = key;
+    }
     const auto extension = std::filesystem::u8path(path).extension().u8string();
     std::string lower = extension;
     for (auto& c : lower) c = char(std::tolower(static_cast<unsigned char>(c)));
-    if (lower == ".wav" && impl->ui.page == 1 && !impl->isMidi(selectedTrack) && knobRect(5).in(x, y)) {
+    if (lower == ".wav" && impl->ui.page == 1 && !impl->isMidi(selectedTrack) && impl->knobAt(x, y) == 5) {
         impl->addToPool(path, true); // dropped on the SAMPLE knob: pool + this track (or the selected steps)
     } else if (lower == ".wav") {
         impl->selectTrack(target);
@@ -3575,6 +4008,6 @@ void TrigUI::loadDemo() {
     dirty = false;
     impl->updateTitle();
     status = "Démo : " + std::string(impl->host.isPlugin() ? "lance la lecture dans Live" : "Espace pour jouer") +
-             ", puis bouge le CROSSFADER (onglet SCÈNES) ou les MACROS. Clique un pas pour le régler.";
+             ", puis PERF : bouge le CROSSFADER et les macros. Clique une touche de pas pour la régler.";
 }
 } // namespace trig
