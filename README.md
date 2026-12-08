@@ -145,3 +145,10 @@ L'ergonomie s'inspire des machines **Elektron**. Elektron, Ableton, Behringer, M
 **ANKS LABS // EXPERIMENTAL AUDIO DEVELOPMENT**
 
 </div>
+
+## Attribution / Paternité
+
+Contributions originales : **Aniki Shad / ANKS Labs**. La réutilisation est encouragée dans le respect de la licence et des [mentions d'attribution](ATTRIBUTION.md), sans effacer les crédits des tiers.
+
+Original contributions: **Aniki Shad / ANKS Labs**. Reuse is welcome under the applicable licence; see [attribution terms](ATTRIBUTION.md) and preserve third-party credits.
+
